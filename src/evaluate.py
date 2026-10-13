@@ -1,7 +1,8 @@
 """Step 6: evaluate the models chosen in train.py on the untouched test set (once).
 
 Usage:  python src/evaluate.py
-Writes: reports/test_metrics.json, reports/classification_report.txt,
+Writes: reports/test_metrics.json, reports/final_test_results.csv,
+        reports/classification_report.txt,
         reports/figures/confusion_matrix.png, reports/figures/regression_test.png
         and logs the test metrics to the selected MLflow runs.
 """
@@ -17,6 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import mlflow  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 from sklearn.metrics import (ConfusionMatrixDisplay, classification_report,  # noqa: E402
                              confusion_matrix)
 
@@ -75,6 +77,17 @@ def main():
     }
     (PROJECT_ROOT / "reports" / "test_metrics.json").write_text(json.dumps(results, indent=2))
     (PROJECT_ROOT / "reports" / "classification_report.txt").write_text(report)
+
+    # Validation (used for selection) next to test (final, used once) for the chosen models.
+    comparison = pd.read_csv(PROJECT_ROOT / "reports" / "model_comparison.csv")
+    rows = []
+    for task, test_m in [("classification", cls_m), ("regression", reg_m)]:
+        chosen = comparison[comparison.run_id == selection[task]["run_id"]].iloc[0]
+        for split, metrics in [("validation", {k: chosen[f"val_{k}"] for k in test_m}),
+                               ("test", test_m)]:
+            rows.append({"task": task, "algorithm": chosen.algorithm, "params": chosen.params,
+                         "split": split, **{k: round(float(v), 4) for k, v in metrics.items()}})
+    pd.DataFrame(rows).to_csv(PROJECT_ROOT / "reports" / "final_test_results.csv", index=False)
 
     # Attach the test results to the selected MLflow runs.
     setup_mlflow(params)

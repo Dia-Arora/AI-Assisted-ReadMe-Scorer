@@ -67,10 +67,12 @@ split_data.py ────► train.csv / val.csv / test.csv   (grouped by repo 
       │
       ├─► eda.py ──► reports/eda_report.md + reports/figures/*.png
       ▼
-train.py ─────────► 26 MLflow runs, models/classifier.joblib, models/regressor.joblib,
-      │             models/selection.json, reports/model_comparison.csv   (uses train + val only)
-      ▼
-evaluate.py ──────► reports/test_metrics.json, confusion matrix   (test set, used once)
+train.py ─────────► 38 MLflow runs, models/classifier.joblib, models/regressor.joblib,
+      │             models/selection.json, reports/*_comparison.csv   (uses train + val only)
+      ├─► evaluate.py ──────► reports/test_metrics.json, final_test_results.csv,
+      │                       confusion matrix   (test set, used once)
+      ├─► analyze.py ───────► feature importance + error analysis   (validation set)
+      └─► check_pipeline.py ► reports/pipeline_checks.json   (leakage + reproducibility)
 ```
 
 `dvc.yaml` defines this pipeline, so `dvc repro` runs only the steps whose inputs changed.
@@ -97,55 +99,202 @@ evaluate.py ──────► reports/test_metrics.json, confusion matrix   
 
 | task | candidates (each hyperparameter value is a separate MLflow run) |
 |---|---|
-| classification | majority-class baseline; TF-IDF + Logistic Regression (C = 0.1/1/10); TF-IDF + Linear SVM (C = 0.1/1/10); TF-IDF + Multinomial NB (α = 0.1/1); TF-IDF + structure + Logistic Regression (C = 0.1/1/10); structure + HistGradientBoosting (lr = 0.05/0.1) |
-| regression | mean baseline; TF-IDF + Ridge; structure + Ridge; TF-IDF + structure + Ridge (α = 0.1/1/10 each); structure + HistGradientBoosting (lr = 0.05/0.1) |
+| classification (20 runs) | majority-class baseline; TF-IDF + Logistic Regression (C = 0.1/1/10); TF-IDF + Linear SVM (C = 0.1/1/10); TF-IDF + Multinomial NB (α = 0.1/1); TF-IDF + structure + Logistic Regression (C = 0.1/1/10); structure + HistGradientBoosting (lr = 0.05/0.1); **structure + LightGBM** (num_leaves = 7/15 × lr = 0.05/0.1); **TF-IDF + structure + LightGBM** (num_leaves = 7, lr = 0.05/0.1) |
+| regression (18 runs) | mean baseline; TF-IDF + Ridge; structure + Ridge; TF-IDF + structure + Ridge (α = 0.1/1/10 each); structure + HistGradientBoosting (lr = 0.05/0.1); **structure + LightGBM** (4 settings, as above); **TF-IDF + structure + LightGBM** (2 settings) |
+
+All LightGBM models use 300 trees, `min_child_samples=10`, one thread and
+`deterministic=True` with seed 42, so results repeat exactly. The grid is deliberately
+small: 6 LightGBM runs per task.
 
 ## Results (actual output of `dvc repro`)
 
-Full table: `reports/model_comparison.csv`.
+All numbers in the two tables below are on the **validation set** (139 READMEs), which
+is used for model selection. Test-set results come after them and are reported only for
+the two selected models. Training time is wall-clock seconds on this MacBook Air (M-series)
+and includes fitting the TF-IDF step. CSV files: `reports/classification_comparison.csv`,
+`reports/regression_comparison.csv` (both also include training-set metrics) and
+`reports/model_comparison.csv` (both tasks combined).
 
-**Classification, validation set (best of each family):**
+### Classification (good = score ≥ 61), validation set
 
-| model | val accuracy | val macro-F1 |
-|---|---:|---:|
-| majority baseline | 0.576 | 0.365 |
-| TF-IDF + Multinomial NB (α=0.1) | 0.748 | 0.726 |
-| TF-IDF + Logistic Regression (C=1) | 0.799 | 0.791 |
-| TF-IDF + Linear SVM (C=10) | 0.813 | 0.803 |
-| structure + HistGradientBoosting (lr=0.05) | 0.899 | 0.896 |
-| **TF-IDF + structure + Logistic Regression (C=1)** ← selected | 0.899 | 0.896 |
+| model                         | hyperparameters                   |   val accuracy |   val macro precision |   val macro recall |   val macro-F1 |   train time (s) |
+|:------------------------------|:----------------------------------|---------------:|----------------------:|-------------------:|---------------:|-----------------:|
+| majority_baseline             | strategy=most_frequent            |          0.576 |                 0.288 |              0.500 |          0.365 |            0.001 |
+| tfidf_logreg                  | C=0.1                             |          0.777 |                 0.774 |              0.766 |          0.769 |            0.956 |
+| tfidf_linear_svm              | C=0.1                             |          0.799 |                 0.797 |              0.787 |          0.791 |            0.965 |
+| tfidf_structure_logreg        | C=0.1                             |          0.885 |                 0.882 |              0.882 |          0.882 |            1.175 |
+| tfidf_logreg                  | C=1.0                             |          0.799 |                 0.797 |              0.787 |          0.791 |            0.971 |
+| tfidf_linear_svm              | C=1.0                             |          0.784 |                 0.784 |              0.770 |          0.774 |            0.981 |
+| **tfidf_structure_logreg** ✅ | C=1.0                             |          0.899 |                 0.899 |              0.895 |          0.896 |            1.194 |
+| tfidf_logreg                  | C=10.0                            |          0.777 |                 0.778 |              0.762 |          0.766 |            0.985 |
+| tfidf_linear_svm              | C=10.0                            |          0.813 |                 0.818 |              0.797 |          0.803 |            0.997 |
+| tfidf_structure_logreg        | C=10.0                            |          0.892 |                 0.890 |              0.888 |          0.889 |            1.367 |
+| tfidf_multinomial_nb          | alpha=0.1                         |          0.748 |                 0.764 |              0.721 |          0.726 |            0.953 |
+| tfidf_multinomial_nb          | alpha=1.0                         |          0.662 |                 0.755 |              0.606 |          0.571 |            0.957 |
+| structure_hist_gb             | learning_rate=0.05, max_iter=200  |          0.899 |                 0.899 |              0.895 |          0.896 |            0.661 |
+| structure_hist_gb             | learning_rate=0.1, max_iter=200   |          0.899 |                 0.901 |              0.892 |          0.896 |            0.617 |
+| structure_lightgbm            | num_leaves=7, learning_rate=0.05  |          0.892 |                 0.889 |              0.891 |          0.890 |            0.253 |
+| structure_lightgbm            | num_leaves=7, learning_rate=0.1   |          0.878 |                 0.875 |              0.874 |          0.875 |            0.207 |
+| structure_lightgbm            | num_leaves=15, learning_rate=0.05 |          0.885 |                 0.884 |              0.880 |          0.882 |            0.214 |
+| structure_lightgbm            | num_leaves=15, learning_rate=0.1  |          0.885 |                 0.884 |              0.880 |          0.882 |            0.213 |
+| tfidf_structure_lightgbm      | num_leaves=7, learning_rate=0.05  |          0.892 |                 0.890 |              0.888 |          0.889 |            2.421 |
+| tfidf_structure_lightgbm      | num_leaves=7, learning_rate=0.1   |          0.892 |                 0.895 |              0.884 |          0.888 |            2.437 |
 
-The selected model and the gradient-boosting model tie on validation macro-F1. The tie
-goes to the candidate trained first, which is the simpler linear model.
+### Regression (predict the 0–100 score), validation set
 
-**Regression, validation set (best of each family):**
+| model                           | hyperparameters                   |   val MAE |   val RMSE |   val R² |   train time (s) |
+|:--------------------------------|:----------------------------------|----------:|-----------:|---------:|-----------------:|
+| mean_baseline                   | strategy=mean                     |    17.114 |     21.020 |   -0.014 |            0.000 |
+| tfidf_ridge                     | alpha=0.1                         |     8.933 |     11.635 |    0.689 |            0.993 |
+| structure_ridge                 | alpha=0.1                         |     5.934 |      7.412 |    0.874 |            0.186 |
+| tfidf_structure_ridge           | alpha=0.1                         |     5.446 |      6.903 |    0.891 |            1.259 |
+| tfidf_ridge                     | alpha=1.0                         |     9.799 |     12.534 |    0.639 |            0.991 |
+| structure_ridge                 | alpha=1.0                         |     5.942 |      7.416 |    0.874 |            0.184 |
+| tfidf_structure_ridge           | alpha=1.0                         |     5.487 |      6.923 |    0.890 |            1.196 |
+| tfidf_ridge                     | alpha=10.0                        |    13.568 |     16.784 |    0.354 |            0.996 |
+| structure_ridge                 | alpha=10.0                        |     6.014 |      7.456 |    0.873 |            0.182 |
+| tfidf_structure_ridge           | alpha=10.0                        |     5.859 |      7.298 |    0.878 |            1.188 |
+| structure_hist_gb               | learning_rate=0.05, max_iter=200  |     4.379 |      5.525 |    0.930 |            0.573 |
+| structure_hist_gb               | learning_rate=0.1, max_iter=200   |     4.464 |      5.682 |    0.926 |            0.613 |
+| structure_lightgbm              | num_leaves=7, learning_rate=0.05  |     4.276 |      5.340 |    0.935 |            0.228 |
+| structure_lightgbm              | num_leaves=7, learning_rate=0.1   |     4.675 |      5.831 |    0.922 |            0.207 |
+| structure_lightgbm              | num_leaves=15, learning_rate=0.05 |     4.478 |      5.697 |    0.925 |            0.209 |
+| structure_lightgbm              | num_leaves=15, learning_rate=0.1  |     4.790 |      6.078 |    0.915 |            0.212 |
+| **tfidf_structure_lightgbm** ✅ | num_leaves=7, learning_rate=0.05  |     3.296 |      4.317 |    0.957 |            2.475 |
+| tfidf_structure_lightgbm        | num_leaves=7, learning_rate=0.1   |     3.460 |      4.528 |    0.953 |            2.449 |
 
-| model | val MAE | val RMSE | val R² |
-|---|---:|---:|---:|
-| mean baseline | 17.11 | 21.02 | −0.01 |
-| TF-IDF + Ridge (α=0.1) | 8.93 | 11.63 | 0.689 |
-| structure + Ridge (α=0.1) | 5.93 | 7.41 | 0.874 |
-| TF-IDF + structure + Ridge (α=0.1) | 5.45 | 6.90 | 0.891 |
-| **structure + HistGradientBoosting (lr=0.05)** ← selected | 4.38 | 5.52 | 0.930 |
+### How the final models were selected
 
-**Test set (141 READMEs, evaluated once):**
+The rule (`select_model` in `src/train.py`, tolerances in `params.yaml`) uses
+**validation results only**:
 
-| task | model | results |
-|---|---|---|
-| classification | TF-IDF + structure + LogReg | accuracy 0.901, macro precision 0.901, macro recall 0.900, **macro-F1 0.900** |
-| regression | structure + HistGradientBoosting | **MAE 4.92**, RMSE 6.60, R² 0.922 |
+1. Find the best validation score: highest macro-F1 for classification, lowest MAE for
+   regression.
+2. Treat every model within a small tolerance of the best as a near-tie
+   (0.01 macro-F1, about 1–2 validation READMEs; 0.1 MAE points).
+3. From the near-ties, take the simplest model family. Complexity ranks run from
+   baseline, through Naive Bayes and Ridge on structure features, TF-IDF linear models,
+   and TF-IDF + structure linear models, up to gradient boosting and LightGBM on
+   TF-IDF + structure.
 
-Per-class test results (`reports/classification_report.txt`):
+- **Classification → TF-IDF + structure + Logistic Regression (C=1).** It had the best
+  validation macro-F1 (0.896), tied exactly with HistGradientBoosting (0.896). Five more
+  models were within 0.01: HGB lr=0.1, LogReg C=10, and three LightGBM variants scoring
+  0.888–0.890. Logistic Regression is the simplest model in that group: it is linear,
+  trains in about a second, and its coefficients can be read directly. LightGBM did
+  **not** beat it on validation.
+- **Regression → TF-IDF + structure + LightGBM (num_leaves=7, lr=0.05).** It had the
+  lowest validation MAE (3.30) by a clear margin. The next best was the other
+  TF-IDF + structure LightGBM at 3.46, and the best structure-only model was LightGBM at
+  4.28. Nothing was within 0.1, so the simpler-model rule did not apply. Adding the TF-IDF
+  words cut validation MAE by about 1 point (23%) compared with structure-only LightGBM.
+
+### Final test results (141 READMEs, untouched until after selection)
+
+`reports/final_test_results.csv` puts validation and test results side by side:
+
+| task | selected model | split | accuracy | macro precision | macro recall | macro-F1 | MAE | RMSE | R² |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| classification | TF-IDF + structure + LogReg (C=1) | validation | 0.899 | 0.899 | 0.895 | 0.896 | | | |
+| classification | TF-IDF + structure + LogReg (C=1) | **test** | **0.901** | **0.901** | **0.900** | **0.900** | | | |
+| regression | TF-IDF + structure + LightGBM | validation | | | | | 3.30 | 4.32 | 0.957 |
+| regression | TF-IDF + structure + LightGBM | **test** | | | | | **4.18** | **5.81** | **0.940** |
+
+Per-class test results for the classifier (`reports/classification_report.txt`):
 
 | class | precision | recall | F1 | support |
 |---|---:|---:|---:|---:|
 | bad | 0.908 | 0.881 | 0.894 | 67 |
 | good | 0.895 | 0.919 | 0.907 | 74 |
 
-Confusion matrix (rows = true, columns = predicted): bad→bad 59, bad→good 8, good→bad 6, good→good 68.
+Test confusion matrix (`reports/figures/confusion_matrix.png`; rows = true, columns =
+predicted): bad→bad 59, bad→good 8, good→bad 6, good→good 68.
 
-Structure features alone get close to the best text models, which again suggests the
-target follows rules about structure.
+Regression test MAE (4.18) is higher than validation MAE (3.30). With only about 140
+READMEs per split, this gap is within normal split-to-split variation. It also shows
+why the test set must stay untouched. For comparison, the Phase 1 regressor
+(structure + HistGradientBoosting) scored test MAE 4.92, so round 2 improved it by
+0.74 MAE.
+
+**Honesty note on the test set:** Phase 1 also evaluated its selected models on this
+same test set. The round-2 classifier is the same model as in Phase 1, so its test
+numbers are identical. The test set was never used to choose anything, in either round.
+Still, it has now been looked at twice, so treat the test numbers as slightly less
+independent than a brand-new hold-out.
+
+## Feature importance (`src/analyze.py`, validation set)
+
+Files: `reports/feature_importance_classification.csv`,
+`reports/feature_importance_regression.csv`,
+`reports/structure_permutation_importance.csv` and the plots
+`reports/figures/importance_*.png`.
+
+Two methods are used:
+
+- **Built-in importance.** Logistic-regression coefficients for the classifier (features
+  are standardised, so their sizes are comparable) and LightGBM *gain* for the regressor.
+- **Permutation importance** for the 14 structure features in both models. We shuffle one
+  feature across the validation READMEs (10 repeats) and measure how much macro-F1 drops
+  or MAE rises.
+
+What we found:
+
+- **Code blocks matter most for both models.** Shuffling `n_code_blocks` drops
+  classifier macro-F1 by 0.17 and raises regressor MAE by 5.4 points. Next come
+  `n_headings` (MAE +3.3), `n_links` (+2.4) and length (`n_chars` +1.4, `n_lines` +0.9).
+  Section flags like license, usage and tables add almost nothing on top of the counts.
+- **Regressor words:** the top TF-IDF words by gain are `usage`, `license`, `install`,
+  `use`, `example`, `badge` and `contributing`. These look like the keywords a rule-based
+  score checks for. This explains why TF-IDF + structure beats structure-only for
+  regression: our section flags only look at heading text, while these words can appear
+  anywhere in the README.
+- **Classifier words are mostly topic words** (towards *good*: `terraform`, `weblate`,
+  `apache`; towards *bad*: `github io`, `vue`, `gem`, `python`). These describe *what*
+  the project is, not how well it is documented. They probably reflect which kinds of
+  projects in this small dataset happen to score high, which is a form of overfitting.
+  The text adds little to the classifier: structure-only HGB reaches the same validation
+  macro-F1.
+- `n_lines` has a *negative* coefficient while `n_words` is positive. Both measure length
+  and are highly correlated, so the model splits the effect between them. Don't read
+  either sign on its own.
+
+## Error analysis (`reports/error_analysis.md`, validation set)
+
+Rows are listed by dataset `id` only, with numeric features and no repository names or
+README text (`reports/error_analysis_classification.csv`,
+`reports/error_analysis_regression.csv`).
+
+- **Classification errors are almost all borderline cases.** 13 of the 14 misclassified
+  READMEs have a true score within 10 points of the threshold (61). The error rate is 23%
+  for READMEs within ±10 of the threshold and 1% for those further away. Most errors are
+  therefore an artefact of cutting a continuous score at 61, not a failure to read the
+  README. Errors split 8 bad→good and 6 good→bad.
+- **Regression is accurate overall.** Only 5 of 139 READMEs are off by 10 or more points,
+  and every one of those is *under*-predicted. Typical patterns among the large errors:
+  - No code blocks but a moderate score (4 of the 5). The model leans heavily on code
+    blocks.
+  - A mostly non-English README (42% non-ASCII characters). English TF-IDF words like
+    "install" and "usage" are missing.
+  - One huge list-style README (169k characters, 3.5k links) unlike most training data.
+  - One README with code blocks but no headings.
+- Per score range, regression MAE is 2.5–3.9. The model slightly under-predicts the top
+  range (86–100), with mean signed error −2.3: tree models rarely predict values at the
+  extremes.
+
+## Pipeline checks (`src/check_pipeline.py` → `reports/pipeline_checks.json`)
+
+The `check` stage runs on every `dvc repro` and fails the pipeline if any check fails.
+All **10/10 checks passed**, so the original split was kept unchanged:
+
+| check | result |
+|---|---|
+| a repository in more than one split | 0 in every pair |
+| identical README text (ignoring case and spacing) in two splits | 0 |
+| near-duplicates across splits (char 5-gram cosine ≥ 0.8) | 0. Highest cross-split similarity: train–val 0.76, train–test 0.67, val–test 0.58 |
+| good/bad threshold equals the training median | yes (61) |
+| TF-IDF inside each saved model matches a fit on training data only | yes, and it does *not* match a fit on train+val, so the check can tell the difference |
+| same feature columns for train/val/test and the model | 20,014 columns everywhere (20,000 words + 14 structure features) |
+| retraining twice with seed 42 gives identical predictions, equal to the saved model | yes, for both models |
 
 ## Installation
 
@@ -156,7 +305,18 @@ cd ~/Documents/mlops
 python3.12 -m venv .venv            # or: uv venv --python 3.12 .venv
 source .venv/bin/activate
 pip install -r requirements.txt     # or: uv pip install -r requirements.txt
+sh scripts/fix_lightgbm_macos.sh    # macOS only, see below
 ```
+
+**LightGBM on macOS.** The LightGBM wheel needs the OpenMP library `libomp`, which
+normally comes from Homebrew (`brew install libomp`). This Mac has no Homebrew, and
+building LightGBM from source failed because the Xcode Command Line Tools linker is
+broken here (`unknown architecture arm64e.x1-macos`). `scripts/fix_lightgbm_macos.sh`
+works around this: it points LightGBM at the copy of `libomp` that scikit-learn already
+ships inside the venv (one `install_name_tool -add_rpath` plus an ad-hoc `codesign`).
+Re-run it after any reinstall of LightGBM. If LightGBM still cannot load, `train.py`
+skips the LightGBM candidates, records the reason in the MLflow tag `lightgbm_status`,
+and the rest of the pipeline still runs.
 
 ## Running the pipeline
 
@@ -175,6 +335,8 @@ python src/split_data.py
 python src/eda.py
 python src/train.py
 python src/evaluate.py
+python src/analyze.py          # feature importance + error analysis
+python src/check_pipeline.py   # leakage / reproducibility checks
 ```
 
 Tests:
@@ -183,7 +345,8 @@ Tests:
 pytest
 ```
 
-To experiment, edit `params.yaml` (threshold, split sizes, TF-IDF settings) and run
+To experiment, edit `params.yaml` (threshold, split sizes, TF-IDF settings, LightGBM grid,
+selection tolerances) and run
 `dvc repro`. `dvc params diff` and `dvc metrics diff` show what changed.
 
 ## MLflow
@@ -194,10 +357,20 @@ Runs are stored locally, so no server is needed:
 - artifacts (models, plots) → `mlartifacts/`
 - experiment name: **`readme-quality-phase1`**
 
-Each run logs: algorithm and hyperparameters; train and validation metrics; the fitted
-pipeline as an MLflow model; and tags for task, good/bad threshold, row counts and MD5
-hashes of the raw and split data files (the data version). The two selected runs are
-tagged `selected=true` and also carry `test_*` metrics and the test plots.
+Each run logs:
+
+- the algorithm and its hyperparameters;
+- train and validation metrics, and `train_time_seconds`;
+- the fitted pipeline as an MLflow model;
+- tags for the task, good/bad threshold, the split (method, seed, near-duplicate
+  threshold, train/val/test sizes), MD5 hashes of the raw and split data files (the data
+  version), `complexity_rank`, `lightgbm_status` and `experiment_round`;
+- `selected=true` on the two chosen runs (`false` on all others). Those two runs also
+  carry `test_*` metrics and the test plots.
+
+The experiment holds 64 runs: 26 from Phase 1 (no `experiment_round` tag) and 38 from
+round 2 (`experiment_round=2`). Filter in the UI with
+`tags.experiment_round = "2" and tags.selected = "true"`.
 
 View the runs:
 
@@ -206,7 +379,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
 # then open http://127.0.0.1:5000
 ```
 
-Both `mlflow.db` and `mlartifacts/` (about 315 MB) are git-ignored. Running `dvc repro`
+Both `mlflow.db` and `mlartifacts/` (several hundred MB) are git-ignored. Running `dvc repro`
 on a fresh clone recreates them by retraining. Note that re-running `train.py` by hand
 adds a new set of runs; it does not overwrite the old ones.
 
@@ -237,10 +410,12 @@ data/raw/            original CSVs (DVC)          data/processed/   cleaned data
 src/common.py        shared helpers               src/features.py   README structure features
 src/inspect_data.py  step 1                       src/clean_data.py step 2
 src/split_data.py    train/val/test split         src/eda.py        EDA plots + report
-src/train.py         train + MLflow               src/evaluate.py   test-set evaluation
+src/train.py         train + MLflow + selection   src/evaluate.py   test-set evaluation
+src/lgbm.py          optional LightGBM import     src/analyze.py    importance + errors
+src/check_pipeline.py leakage/repro checks         scripts/          LightGBM macOS fix
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests                 notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (23)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 
@@ -261,4 +436,24 @@ feature logic in one place, so training, EDA and the tests all reuse them.
 - Only `README.md` files exist in the data, so no other README formats (`.rst`, `.txt`)
   were seen in training.
 - READMEs are written in several languages. TF-IDF treats each language's words
-  separately; the structure features are language-independent.
+  separately; the structure features are language-independent. Non-English READMEs
+  appear among the largest regression errors.
+- The classifier's top words are topic words (e.g. `terraform`, `vue`) rather than
+  documentation words, so it may judge READMEs partly by project type.
+- Training times come from a single run on one laptop and will vary a little between runs.
+- LightGBM on this Mac depends on the `libomp` workaround described under Installation.
+
+## Future improvements
+
+- Validate the score against human ratings for a sample of READMEs. Without this, no
+  model here can claim to measure real documentation quality.
+- Use cross-validation (grouped by repository) on train+val for selection, which is more
+  stable than one 139-README validation set.
+- Add language detection and either filter to English or use language-independent
+  features.
+- Detect sections from body keywords as well as headings (the regressor's top words
+  suggest the rule does this).
+- Drop topic-specific words (stricter `min_df` or a domain stop-list) to make the
+  classifier less dependent on project type.
+- Predict the score and derive good/bad from it, which avoids training a separate
+  classifier on a hard cut at 61.

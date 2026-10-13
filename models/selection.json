@@ -5,18 +5,21 @@
     "params": {
       "C": 1.0
     },
-    "run_id": "5bfa097d857e4bba9918125d7edf4feb",
-    "selected_by": "highest val_f1_macro",
-    "val_f1_macro": 0.8964
+    "run_id": "eef76c92c67542fdb910fe2a1392d47f",
+    "selected_by": "highest val_f1_macro, simpler model if within 0.01",
+    "val_f1_macro": 0.8964,
+    "reason": "Best validation val_f1_macro was 0.8964 (tfidf_structure_logreg {\"C\": 1.0}). 7 candidate(s) were within the tolerance of 0.01: tfidf_structure_logreg {\"C\": 1.0} = 0.8964, tfidf_structure_logreg {\"C\": 10.0} = 0.8893, structure_hist_gb {\"learning_rate\": 0.05, \"max_iter\": 200} = 0.8964, structure_hist_gb {\"learning_rate\": 0.1, \"max_iter\": 200} = 0.8959, structure_lightgbm {\"num_leaves\": 7, \"learning_rate\": 0.05, \"n_estimators\": 300} = 0.8898, tfidf_structure_lightgbm {\"num_leaves\": 7, \"learning_rate\": 0.05, \"n_estimators\": 300} = 0.8893, tfidf_structure_lightgbm {\"num_leaves\": 7, \"learning_rate\": 0.1, \"n_estimators\": 300} = 0.8882. Chose tfidf_structure_logreg {\"C\": 1.0} (val_f1_macro = 0.8964) because it is the simplest model family in that group."
   },
   "regression": {
-    "algorithm": "structure_hist_gb",
+    "algorithm": "tfidf_structure_lightgbm",
     "params": {
+      "num_leaves": 7,
       "learning_rate": 0.05,
-      "max_iter": 200
+      "n_estimators": 300
     },
-    "run_id": "914e35632cc243178331d73c9ba7f3eb",
-    "selected_by": "lowest val_mae",
-    "val_mae": 4.379
+    "run_id": "d30c10533be14d4f9e8880598f152d8a",
+    "selected_by": "lowest val_mae, simpler model if within 0.1",
+    "val_mae": 3.2959,
+    "reason": "tfidf_structure_lightgbm {\"num_leaves\": 7, \"learning_rate\": 0.05, \"n_estimators\": 300} had the best validation val_mae (3.2959) and no other model was within 0.1 of it."
   }
 }

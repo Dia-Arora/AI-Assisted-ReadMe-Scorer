@@ -20,3 +20,13 @@ mlflow:
   tracking_uri: sqlite:///mlflow.db
   artifact_dir: mlartifacts
   experiment_name: readme-quality-phase1
+  round: 2
+
+lightgbm:            # small grid: 4 structure-only runs + 2 TF-IDF+structure runs per task
+  num_leaves: [7, 15]
+  learning_rate: [0.05, 0.1]
+  n_estimators: 300
+
+selection:           # validation-only model selection; within tolerance -> prefer simpler model
+  f1_tolerance: 0.01   # classification: macro-F1 points
+  mae_tolerance: 0.1   # regression: MAE score points

@@ -1,0 +1,19 @@
+task,algorithm,params,selected,complexity_rank,run_id,train_time_s,val_mae,val_rmse,val_r2,train_mae,train_rmse,train_r2
+regression,mean_baseline,"{""strategy"": ""mean""}",False,0,a47a8f0c2027452fbee6e1d30e379cc8,0.0,17.1138,21.0198,-0.0138,18.1005,21.7173,0.0
+regression,tfidf_ridge,"{""alpha"": 0.1}",False,2,a0cbfff721f84b5b948046e44dbeee79,0.993,8.9326,11.6346,0.6894,1.0836,1.4753,0.9954
+regression,structure_ridge,"{""alpha"": 0.1}",False,1,1c9f4a5c83c04e9e972177438425522a,0.186,5.9344,7.4122,0.8739,5.7698,7.4849,0.8812
+regression,tfidf_structure_ridge,"{""alpha"": 0.1}",False,3,dcdbcfa4f4fa48a3897870af0a704b53,1.259,5.4456,6.9033,0.8907,0.6216,0.8547,0.9985
+regression,tfidf_ridge,"{""alpha"": 1.0}",False,2,de359fdcb35c4cdda415ae1eb0b7a0c9,0.991,9.7989,12.5338,0.6395,5.8099,7.0867,0.8935
+regression,structure_ridge,"{""alpha"": 1.0}",False,1,17227a3ff42c4b14b3521a15547f2770,0.184,5.9424,7.4156,0.8738,5.7706,7.4863,0.8812
+regression,tfidf_structure_ridge,"{""alpha"": 1.0}",False,3,bbc90003ee94404aa80b0e4e622e1d00,1.196,5.4873,6.9234,0.89,2.9815,4.1055,0.9643
+regression,tfidf_ridge,"{""alpha"": 10.0}",False,2,7be3eb77427a46a6ae3e880cccb692aa,0.996,13.5677,16.7835,0.3537,13.5321,16.1957,0.4439
+regression,structure_ridge,"{""alpha"": 10.0}",False,1,c14df4f409c44bc28c18dadf7db7f666,0.182,6.0138,7.4557,0.8725,5.783,7.5059,0.8805
+regression,tfidf_structure_ridge,"{""alpha"": 10.0}",False,3,7c30f52b10c244d188413aeeb82680aa,1.188,5.8586,7.2983,0.8778,5.1901,6.7896,0.9023
+regression,structure_hist_gb,"{""learning_rate"": 0.05, ""max_iter"": 200}",False,4,8dfad3a660384cef895cd4ad5bbf2fe6,0.573,4.379,5.5248,0.93,1.6329,2.3846,0.9879
+regression,structure_hist_gb,"{""learning_rate"": 0.1, ""max_iter"": 200}",False,4,7e90a77390064133b13032493982527b,0.613,4.4636,5.6816,0.9259,0.8842,1.4783,0.9954
+regression,structure_lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.05, ""n_estimators"": 300}",False,4,0bd2b1562efd4c37a79149632c8b1c93,0.228,4.2764,5.3396,0.9346,2.6979,3.5256,0.9736
+regression,structure_lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.1, ""n_estimators"": 300}",False,4,175e5655e1e44fcd9a31a8f0a9df0bb7,0.207,4.6754,5.8306,0.922,2.015,2.6548,0.9851
+regression,structure_lightgbm,"{""num_leaves"": 15, ""learning_rate"": 0.05, ""n_estimators"": 300}",False,4,c6f28f317165488a802821676791ef8d,0.209,4.4777,5.6974,0.9255,1.5186,2.1099,0.9906
+regression,structure_lightgbm,"{""num_leaves"": 15, ""learning_rate"": 0.1, ""n_estimators"": 300}",False,4,d5b94b0d8e754a9eb91431178cb0c247,0.212,4.7905,6.0776,0.9152,0.8115,1.1321,0.9973
+regression,tfidf_structure_lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.05, ""n_estimators"": 300}",True,5,d30c10533be14d4f9e8880598f152d8a,2.475,3.2959,4.3166,0.9572,1.0537,1.3628,0.9961
+regression,tfidf_structure_lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.1, ""n_estimators"": 300}",False,5,cb041ca9df4d4acfa362e7458f94ac67,2.449,3.4597,4.5282,0.953,0.4103,0.5395,0.9994

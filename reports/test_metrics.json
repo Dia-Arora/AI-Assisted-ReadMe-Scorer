@@ -19,9 +19,9 @@
     ]
   },
   "regression": {
-    "algorithm": "structure_hist_gb",
-    "mae": 4.9235,
-    "rmse": 6.6036,
-    "r2": 0.9223
+    "algorithm": "tfidf_structure_lightgbm",
+    "mae": 4.1762,
+    "rmse": 5.8087,
+    "r2": 0.9399
   }
 }

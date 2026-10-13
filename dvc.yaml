@@ -66,7 +66,9 @@ stages:
     cmd: python src/train.py
     deps:
       - src/train.py
+      - src/lgbm.py
       - src/features.py
+      - reports/split_summary.json
       - src/common.py
       - data/processed/train.csv
       - data/processed/val.csv
@@ -74,6 +76,8 @@ stages:
       - classification
       - tfidf
       - mlflow
+      - lightgbm
+      - selection
       - split.seed
     outs:
       - models/classifier.joblib
@@ -81,6 +85,10 @@ stages:
       - models/selection.json:
           cache: false
       - reports/model_comparison.csv:
+          cache: false
+      - reports/classification_comparison.csv:
+          cache: false
+      - reports/regression_comparison.csv:
           cache: false
 
   evaluate:
@@ -90,8 +98,11 @@ stages:
       - models/classifier.joblib
       - models/regressor.joblib
       - models/selection.json
+      - reports/model_comparison.csv
       - data/processed/test.csv
     outs:
+      - reports/final_test_results.csv:
+          cache: false
       - reports/classification_report.txt:
           cache: false
       - reports/figures/confusion_matrix.png:
@@ -100,4 +111,50 @@ stages:
           cache: false
     metrics:
       - reports/test_metrics.json:
+          cache: false
+
+  analyze:
+    cmd: python src/analyze.py
+    deps:
+      - src/analyze.py
+      - src/features.py
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/selection.json
+      - data/processed/val.csv
+    outs:
+      - reports/feature_importance_classification.csv:
+          cache: false
+      - reports/feature_importance_regression.csv:
+          cache: false
+      - reports/structure_permutation_importance.csv:
+          cache: false
+      - reports/error_analysis_classification.csv:
+          cache: false
+      - reports/error_analysis_regression.csv:
+          cache: false
+      - reports/error_analysis.md:
+          cache: false
+      - reports/figures/importance_classification.png:
+          cache: false
+      - reports/figures/importance_regression.png:
+          cache: false
+      - reports/figures/importance_structure_permutation.png:
+          cache: false
+
+  check:
+    cmd: python src/check_pipeline.py
+    deps:
+      - src/check_pipeline.py
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/selection.json
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+    params:
+      - split
+      - classification
+    outs:
+      - reports/pipeline_checks.json:
           cache: false

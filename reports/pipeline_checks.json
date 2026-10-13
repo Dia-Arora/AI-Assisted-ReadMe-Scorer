@@ -1,0 +1,91 @@
+{
+  "no_repository_in_two_splits": {
+    "passed": true,
+    "shared_repositories": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    }
+  },
+  "no_identical_text_in_two_splits": {
+    "passed": true,
+    "shared_texts": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    }
+  },
+  "no_near_duplicates_across_splits": {
+    "passed": true,
+    "threshold": 0.8,
+    "pairs_above_threshold": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    },
+    "highest_similarity": {
+      "train-val": 0.763,
+      "train-test": 0.665,
+      "val-test": 0.576
+    }
+  },
+  "threshold_from_training_data_only": {
+    "passed": true,
+    "threshold_used": 61.0,
+    "train_median": 61.0
+  },
+  "tfidf_fitted_on_train_only_classification": {
+    "passed": true,
+    "vocabulary_size": 20000,
+    "matches_fit_on_train": true,
+    "matches_fit_on_train_plus_val": false
+  },
+  "tfidf_fitted_on_train_only_regression": {
+    "passed": true,
+    "vocabulary_size": 20000,
+    "matches_fit_on_train": true,
+    "matches_fit_on_train_plus_val": false
+  },
+  "consistent_feature_columns_classification": {
+    "passed": true,
+    "feature_columns": {
+      "train": 20014,
+      "val": 20014,
+      "test": 20014
+    },
+    "model_expects": 20014,
+    "prediction_lengths": {
+      "train": 653,
+      "val": 139,
+      "test": 141
+    }
+  },
+  "consistent_feature_columns_regression": {
+    "passed": true,
+    "feature_columns": {
+      "train": 20014,
+      "val": 20014,
+      "test": 20014
+    },
+    "model_expects": 20014,
+    "prediction_lengths": {
+      "train": 653,
+      "val": 139,
+      "test": 141
+    }
+  },
+  "reproducible_with_fixed_seed_classification": {
+    "passed": true,
+    "algorithm": "tfidf_structure_logreg",
+    "seed": 42,
+    "two_retrains_identical": true,
+    "retrain_matches_saved_model": true
+  },
+  "reproducible_with_fixed_seed_regression": {
+    "passed": true,
+    "algorithm": "tfidf_structure_lightgbm",
+    "seed": 42,
+    "two_retrains_identical": true,
+    "retrain_matches_saved_model": true
+  }
+}
