@@ -1,0 +1,22 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets (never commit)
+.env
+*.key
+kaggle.json
+
+# MLflow local tracking (rebuilt by `dvc repro`; see README)
+mlflow.db
+mlartifacts/
+mlruns/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+.ipynb_checkpoints/

@@ -1,0 +1,27 @@
+{
+  "n_test": 141,
+  "good_threshold": 61.0,
+  "classification": {
+    "algorithm": "tfidf_structure_logreg",
+    "accuracy": 0.9007,
+    "precision_macro": 0.9012,
+    "recall_macro": 0.8998,
+    "f1_macro": 0.9003,
+    "confusion_matrix [[TN, FP], [FN, TP]] (good=positive)": [
+      [
+        59,
+        8
+      ],
+      [
+        6,
+        68
+      ]
+    ]
+  },
+  "regression": {
+    "algorithm": "structure_hist_gb",
+    "mae": 4.9235,
+    "rmse": 6.6036,
+    "r2": 0.9223
+  }
+}

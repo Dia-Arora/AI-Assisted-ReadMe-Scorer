@@ -1,0 +1,22 @@
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+
+split:
+  seed: 42
+  val_size: 0.15
+  test_size: 0.15
+  near_dup_threshold: 0.8
+
+classification:
+  threshold: train_median   # or a number such as 60
+
+tfidf:
+  ngram_range: [1, 2]
+  min_df: 2
+  max_features: 20000
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  artifact_dir: mlartifacts
+  experiment_name: readme-quality-phase1

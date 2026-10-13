@@ -1,0 +1,27 @@
+task,algorithm,params,run_id,train_accuracy,train_precision_macro,train_recall_macro,train_f1_macro,val_accuracy,val_precision_macro,val_recall_macro,val_f1_macro,train_mae,train_rmse,train_r2,val_mae,val_rmse,val_r2
+classification,majority_baseline,"{""strategy"": ""most_frequent""}",406586e2a58c431fa2e0265a8c73f57c,0.5176,0.2588,0.5,0.3411,0.5755,0.2878,0.5,0.3653,,,,,,
+classification,tfidf_logreg,"{""C"": 0.1}",ef50e05a63ac4e9ba0c41aa962bdab69,0.8729,0.8727,0.8731,0.8728,0.777,0.7737,0.7662,0.7689,,,,,,
+classification,tfidf_linear_svm,"{""C"": 0.1}",b94a2de839b24b51abbd79dee1fd82fb,0.9541,0.9539,0.9542,0.954,0.7986,0.7974,0.7872,0.7907,,,,,,
+classification,tfidf_structure_logreg,"{""C"": 0.1}",616ac5cd6c594a2da339472906129ae7,0.9127,0.9127,0.9124,0.9126,0.8849,0.8822,0.8822,0.8822,,,,,,
+classification,tfidf_logreg,"{""C"": 1.0}",e76d816177b84d33b3f5f24fb9bbc5e2,0.9571,0.957,0.9574,0.9571,0.7986,0.7974,0.7872,0.7907,,,,,,
+classification,tfidf_linear_svm,"{""C"": 1.0}",6c5e0670adc241cdb6a77d7d66b907c8,1.0,1.0,1.0,1.0,0.7842,0.7842,0.7702,0.7744,,,,,,
+classification,tfidf_structure_logreg,"{""C"": 1.0}",5bfa097d857e4bba9918125d7edf4feb,0.9449,0.9447,0.945,0.9448,0.8993,0.8986,0.8947,0.8964,,,,,,
+classification,tfidf_logreg,"{""C"": 10.0}",64b4747066414eb6929b30f2e685db42,1.0,1.0,1.0,1.0,0.777,0.7776,0.7618,0.7661,,,,,,
+classification,tfidf_linear_svm,"{""C"": 10.0}",bb6ef026151c4ad78c52949636d7f3ec,1.0,1.0,1.0,1.0,0.8129,0.8184,0.7975,0.8032,,,,,,
+classification,tfidf_structure_logreg,"{""C"": 10.0}",53ca201fd26142a5a239dde99e8a8a0b,0.9969,0.9971,0.9968,0.9969,0.8921,0.8903,0.8885,0.8893,,,,,,
+classification,tfidf_multinomial_nb,"{""alpha"": 0.1}",35f92a217fb344828c9a9c32fffbc0d5,0.9632,0.9631,0.9634,0.9632,0.7482,0.7636,0.7212,0.7255,,,,,,
+classification,tfidf_multinomial_nb,"{""alpha"": 1.0}",8eac5f9dd4294a3991b219afec5a5e77,0.7672,0.8279,0.7595,0.7522,0.6619,0.7546,0.6061,0.5709,,,,,,
+classification,structure_hist_gb,"{""learning_rate"": 0.05, ""max_iter"": 200}",0218a616c5044c989192b8d1c5bff1fb,1.0,1.0,1.0,1.0,0.8993,0.8986,0.8947,0.8964,,,,,,
+classification,structure_hist_gb,"{""learning_rate"": 0.1, ""max_iter"": 200}",1e6c391c7b384d568ee1030ba65e6b98,1.0,1.0,1.0,1.0,0.8993,0.901,0.8925,0.8959,,,,,,
+regression,mean_baseline,"{""strategy"": ""mean""}",9929aeaa36f04b1d85fef9075b7b63d4,,,,,,,,,18.1005,21.7173,0.0,17.1138,21.0198,-0.0138
+regression,tfidf_ridge,"{""alpha"": 0.1}",601d418c8fd24452a4442aeaf3a0322c,,,,,,,,,1.0836,1.4753,0.9954,8.9326,11.6346,0.6894
+regression,structure_ridge,"{""alpha"": 0.1}",260d4ffba60e45eda3953180dd4c5fe6,,,,,,,,,5.7698,7.4849,0.8812,5.9344,7.4122,0.8739
+regression,tfidf_structure_ridge,"{""alpha"": 0.1}",1fb7eab2f6164e50833d078e85073bc2,,,,,,,,,0.6216,0.8547,0.9985,5.4456,6.9033,0.8907
+regression,tfidf_ridge,"{""alpha"": 1.0}",22bed041b79f4b96aa893b8b03049885,,,,,,,,,5.8099,7.0867,0.8935,9.7989,12.5338,0.6395
+regression,structure_ridge,"{""alpha"": 1.0}",13eb3efd14de4c2a96b16bb3a8e64b76,,,,,,,,,5.7706,7.4863,0.8812,5.9424,7.4156,0.8738
+regression,tfidf_structure_ridge,"{""alpha"": 1.0}",d1772e2b4dc24f8f904c79bdb554dd14,,,,,,,,,2.9815,4.1055,0.9643,5.4873,6.9234,0.89
+regression,tfidf_ridge,"{""alpha"": 10.0}",6df5046a8d5141b8b77c74a8b259a6a0,,,,,,,,,13.5321,16.1957,0.4439,13.5677,16.7835,0.3537
+regression,structure_ridge,"{""alpha"": 10.0}",79a6bf21be074039908fe0e6eea2e2d8,,,,,,,,,5.783,7.5059,0.8805,6.0138,7.4557,0.8725
+regression,tfidf_structure_ridge,"{""alpha"": 10.0}",d2a54325b79745e6ac6143084b79b304,,,,,,,,,5.1901,6.7896,0.9023,5.8586,7.2983,0.8778
+regression,structure_hist_gb,"{""learning_rate"": 0.05, ""max_iter"": 200}",914e35632cc243178331d73c9ba7f3eb,,,,,,,,,1.6329,2.3846,0.9879,4.379,5.5248,0.93
+regression,structure_hist_gb,"{""learning_rate"": 0.1, ""max_iter"": 200}",6cb044198b494304a9e29fc74379738d,,,,,,,,,0.8842,1.4783,0.9954,4.4636,5.6816,0.9259

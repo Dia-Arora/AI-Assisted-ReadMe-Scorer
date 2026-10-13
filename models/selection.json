@@ -1,0 +1,22 @@
+{
+  "good_threshold": 61.0,
+  "classification": {
+    "algorithm": "tfidf_structure_logreg",
+    "params": {
+      "C": 1.0
+    },
+    "run_id": "5bfa097d857e4bba9918125d7edf4feb",
+    "selected_by": "highest val_f1_macro",
+    "val_f1_macro": 0.8964
+  },
+  "regression": {
+    "algorithm": "structure_hist_gb",
+    "params": {
+      "learning_rate": 0.05,
+      "max_iter": 200
+    },
+    "run_id": "914e35632cc243178331d73c9ba7f3eb",
+    "selected_by": "lowest val_mae",
+    "val_mae": 4.379
+  }
+}

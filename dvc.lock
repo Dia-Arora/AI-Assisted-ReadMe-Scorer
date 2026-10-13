@@ -1,0 +1,237 @@
+schema: '2.0'
+stages:
+  inspect:
+    cmd: python src/inspect_data.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 047eebe4ac43ab0ba8e33eb87fbff6db.dir
+      size: 35729145
+      nfiles: 3
+    - path: src/common.py
+      hash: md5
+      md5: 8f13511357cd60abfc3e5458af315d2e
+      size: 1600
+    - path: src/inspect_data.py
+      hash: md5
+      md5: d6af3ce2ca577e5b035aea048fa901e7
+      size: 2951
+    outs:
+    - path: reports/data_inspection.txt
+      hash: md5
+      md5: 76351db05f7f7c2b032a28f159976872
+      size: 4272
+  clean:
+    cmd: python src/clean_data.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 047eebe4ac43ab0ba8e33eb87fbff6db.dir
+      size: 35729145
+      nfiles: 3
+    - path: src/clean_data.py
+      hash: md5
+      md5: 1c4238900ab5309f158c6c9d9f12ca5a
+      size: 3955
+    - path: src/common.py
+      hash: md5
+      md5: 8f13511357cd60abfc3e5458af315d2e
+      size: 1600
+    params:
+      params.yaml:
+        data:
+          raw_dir: data/raw
+          processed_dir: data/processed
+    outs:
+    - path: data/processed/readmes_clean.csv
+      hash: md5
+      md5: 03dacdd8a735fb4ca9dbbf0300cfe992
+      size: 12560097
+    - path: reports/cleaning_log.json
+      hash: md5
+      md5: 1e5dc5fc3995b7e685d601fb1f8c383d
+      size: 919
+  split:
+    cmd: python src/split_data.py
+    deps:
+    - path: data/processed/readmes_clean.csv
+      hash: md5
+      md5: 03dacdd8a735fb4ca9dbbf0300cfe992
+      size: 12560097
+    - path: src/split_data.py
+      hash: md5
+      md5: 9414122695e267acb0791474098c21d7
+      size: 4336
+    params:
+      params.yaml:
+        split:
+          seed: 42
+          val_size: 0.15
+          test_size: 0.15
+          near_dup_threshold: 0.8
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 328e3f694db7473de1a7db40d5aad0fb
+      size: 8669121
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 86d622328563899b6b192db264782b2c
+      size: 1925200
+    - path: reports/split_summary.json
+      hash: md5
+      md5: b363e234905659da4a2df2f384850ee3
+      size: 281
+  eda:
+    cmd: python src/eda.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: bc6231988e92847519ff9fc950f5573a.dir
+      size: 25124053
+      nfiles: 5
+    - path: data/raw
+      hash: md5
+      md5: 047eebe4ac43ab0ba8e33eb87fbff6db.dir
+      size: 35729145
+      nfiles: 3
+    - path: src/eda.py
+      hash: md5
+      md5: 9303f24b10e186300069af709c838f13
+      size: 6925
+    - path: src/features.py
+      hash: md5
+      md5: c77685eedd537bb866c4b9edeb432f65
+      size: 2238
+    params:
+      params.yaml:
+        classification:
+          threshold: train_median
+    outs:
+    - path: reports/eda_report.md
+      hash: md5
+      md5: 11bcb6ecbe165d6b1f22cbd67e22c5b0
+      size: 5337
+    - path: reports/figures/class_balance.png
+      hash: md5
+      md5: 8e239a6deabae5029b278973bf100a12
+      size: 18491
+    - path: reports/figures/length_distribution.png
+      hash: md5
+      md5: 458597716b460e537affc6fe2fe2e611
+      size: 17014
+    - path: reports/figures/missing_values.png
+      hash: md5
+      md5: 59c06615c96ff9ab4f438f9f4a3092f9
+      size: 20025
+    - path: reports/figures/raw_file_types.png
+      hash: md5
+      md5: f3de40f4a7af7d07208796e18a7d7f4f
+      size: 38001
+    - path: reports/figures/score_distribution.png
+      hash: md5
+      md5: fb019f41ee0074d01758d758a0e70bd3
+      size: 24088
+    - path: reports/figures/structure_vs_score.png
+      hash: md5
+      md5: fb6fada2761c53c41e5c1315b25ae6bf
+      size: 96481
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 328e3f694db7473de1a7db40d5aad0fb
+      size: 8669121
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 86d622328563899b6b192db264782b2c
+      size: 1925200
+    - path: src/common.py
+      hash: md5
+      md5: 8f13511357cd60abfc3e5458af315d2e
+      size: 1600
+    - path: src/features.py
+      hash: md5
+      md5: c77685eedd537bb866c4b9edeb432f65
+      size: 2238
+    - path: src/train.py
+      hash: md5
+      md5: fa969fb32290bc2187b0ba87f40e4a30
+      size: 12005
+    params:
+      params.yaml:
+        classification:
+          threshold: train_median
+        mlflow:
+          tracking_uri: sqlite:///mlflow.db
+          artifact_dir: mlartifacts
+          experiment_name: readme-quality-phase1
+        split.seed: 42
+        tfidf:
+          ngram_range:
+          - 1
+          - 2
+          min_df: 2
+          max_features: 20000
+    outs:
+    - path: models/classifier.joblib
+      hash: md5
+      md5: bd8eb5e35bbb88edb6f2452415083f74
+      size: 938771
+    - path: models/regressor.joblib
+      hash: md5
+      md5: d30464c2ddb0d52d09db8b3756b26af9
+      size: 604345
+    - path: models/selection.json
+      hash: md5
+      md5: 9fe4562c2dd11f52f471dd5bec17f3db
+      size: 499
+    - path: reports/model_comparison.csv
+      hash: md5
+      md5: 5114a2bb88c08566f353b25cf6634ba1
+      size: 3869
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: models/classifier.joblib
+      hash: md5
+      md5: bd8eb5e35bbb88edb6f2452415083f74
+      size: 938771
+    - path: models/regressor.joblib
+      hash: md5
+      md5: d30464c2ddb0d52d09db8b3756b26af9
+      size: 604345
+    - path: models/selection.json
+      hash: md5
+      md5: 9fe4562c2dd11f52f471dd5bec17f3db
+      size: 499
+    - path: src/evaluate.py
+      hash: md5
+      md5: 1171b857555d3c121726944869c38b45
+      size: 3894
+    outs:
+    - path: reports/classification_report.txt
+      hash: md5
+      md5: d347c678432404ab2ab114241e90ada8
+      size: 326
+    - path: reports/figures/confusion_matrix.png
+      hash: md5
+      md5: 11b964282efd8df7dafd51261c7cf439
+      size: 16721
+    - path: reports/figures/regression_test.png
+      hash: md5
+      md5: 24081a23d0e4a4e635c478c0f55892be
+      size: 29666
+    - path: reports/test_metrics.json
+      hash: md5
+      md5: 8ff4e4cf4b7134b18ee43326d4a42072
+      size: 485

@@ -1,0 +1,16 @@
+{
+  "near_duplicate_pairs": 32,
+  "near_dup_threshold": 0.8,
+  "rows": {
+    "train": 653,
+    "val": 139,
+    "test": 141
+  },
+  "mean_score": {
+    "train": 60.1,
+    "val": 62.55,
+    "test": 57.76
+  },
+  "repos_in_more_than_one_split": 0,
+  "groups_in_more_than_one_split": 0
+}

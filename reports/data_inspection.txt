@@ -1,0 +1,115 @@
+
+======================================================================
+documentation.csv: 2,900 rows x 7 columns
+======================================================================
+                       dtype  missing  missing_%  n_unique
+id                     int64        0        0.0      2900
+repo_full_name        string        0        0.0       986
+file_name             string        0        0.0        14
+content               string        0        0.0      2739
+file_size              int64        0        0.0      2221
+readme_quality_score   int64        0        0.0        87
+collected_at          object        0        0.0      2900
+Exact duplicate rows: 0
+
+======================================================================
+repositories.csv: 1,210 rows x 16 columns
+======================================================================
+               dtype  missing  missing_%  n_unique
+id             int64        0       0.00      1210
+name          object        0       0.00      1203
+owner         object        0       0.00      1130
+full_name     object        0       0.00      1210
+description   object       28       2.31      1182
+stars          int64        0       0.00       627
+forks          int64        0       0.00       882
+language      object       26       2.15        27
+license       object      164      13.55        20
+created_at    object        0       0.00      1210
+updated_at    object        0       0.00      1176
+topics        object      373      30.83       835
+archived        bool        0       0.00         1
+repo_url      object        0       0.00      1210
+collected_at  object        0       0.00      1210
+has_readme      bool        0       0.00         2
+Exact duplicate rows: 0
+
+======================================================================
+summary_stats.csv: 27 rows x 7 columns
+======================================================================
+                  dtype  missing  missing_%  n_unique
+language         object        0        0.0        27
+repo_count        int64        0        0.0        14
+avg_stars       float64        0        0.0        27
+max_stars         int64        0        0.0        27
+min_stars         int64        0        0.0        14
+avg_forks       float64        0        0.0        27
+archived_count  float64        0        0.0         1
+Exact duplicate rows: 0
+
+--- documentation.csv: file_name values (top 25) ---
+file_name
+README.md             944
+LICENSE               646
+CONTRIBUTING.md       262
+package.json          213
+CHANGELOG.md          197
+CODE_OF_CONDUCT.md    130
+SECURITY.md           122
+pyproject.toml         72
+Gemfile                70
+Cargo.toml             63
+go.mod                 56
+requirements.txt       53
+build.gradle           43
+pom.xml                29
+
+Empty/whitespace-only content: 1
+Duplicate content values (ignoring first): 161
+Duplicate (repo, file_name) pairs: 32
+Distinct repositories in documentation.csv: 986
+
+--- readme_quality_score ---
+count    2900.000000
+mean       19.573448
+std        30.846577
+min         0.000000
+25%         0.000000
+50%         0.000000
+75%        44.000000
+max        95.000000
+Number of distinct score values: 87
+Most common values:
+readme_quality_score
+0     1958
+95      43
+90      33
+85      23
+82      23
+66      21
+63      20
+75      20
+61      20
+54      19
+78      18
+70      18
+72      17
+52      17
+62      17
+Score missing by file_name (top 10 file names):
+                    count  size       mean  min  max
+file_name                                           
+CHANGELOG.md          197   197   0.000000    0    0
+CODE_OF_CONDUCT.md    130   130   0.000000    0    0
+CONTRIBUTING.md       262   262   0.000000    0    0
+Cargo.toml             63    63   0.000000    0    0
+Gemfile                70    70   0.000000    0    0
+LICENSE               646   646   0.000000    0    0
+README.md             944   944  60.130297    0   95
+SECURITY.md           122   122   0.000000    0    0
+package.json          213   213   0.000000    0    0
+pyproject.toml         72    72   0.000000    0    0
+
+--- repositories.csv vs documentation.csv ---
+documentation rows whose repo is in repositories.csv: 2,900 / 2,900
+has_readme values: {True: 934, False: 276}

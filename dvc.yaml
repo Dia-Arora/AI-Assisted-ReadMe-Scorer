@@ -1,0 +1,103 @@
+stages:
+  inspect:
+    cmd: python src/inspect_data.py
+    deps:
+      - src/inspect_data.py
+      - src/common.py
+      - data/raw
+    outs:
+      - reports/data_inspection.txt:
+          cache: false
+
+  clean:
+    cmd: python src/clean_data.py
+    deps:
+      - src/clean_data.py
+      - src/common.py
+      - data/raw
+    params:
+      - data
+    outs:
+      - data/processed/readmes_clean.csv
+      - reports/cleaning_log.json:
+          cache: false
+
+  split:
+    cmd: python src/split_data.py
+    deps:
+      - src/split_data.py
+      - data/processed/readmes_clean.csv
+    params:
+      - split
+    outs:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+    metrics:
+      - reports/split_summary.json:
+          cache: false
+
+  eda:
+    cmd: python src/eda.py
+    deps:
+      - src/eda.py
+      - src/features.py
+      - data/raw
+      - data/processed
+    params:
+      - classification
+    outs:
+      - reports/eda_report.md:
+          cache: false
+      - reports/figures/raw_file_types.png:
+          cache: false
+      - reports/figures/missing_values.png:
+          cache: false
+      - reports/figures/score_distribution.png:
+          cache: false
+      - reports/figures/length_distribution.png:
+          cache: false
+      - reports/figures/structure_vs_score.png:
+          cache: false
+      - reports/figures/class_balance.png:
+          cache: false
+
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - src/features.py
+      - src/common.py
+      - data/processed/train.csv
+      - data/processed/val.csv
+    params:
+      - classification
+      - tfidf
+      - mlflow
+      - split.seed
+    outs:
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/selection.json:
+          cache: false
+      - reports/model_comparison.csv:
+          cache: false
+
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/selection.json
+      - data/processed/test.csv
+    outs:
+      - reports/classification_report.txt:
+          cache: false
+      - reports/figures/confusion_matrix.png:
+          cache: false
+      - reports/figures/regression_test.png:
+          cache: false
+    metrics:
+      - reports/test_metrics.json:
+          cache: false

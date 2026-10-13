@@ -1,0 +1,38 @@
+[
+  {
+    "step": "raw documentation.csv",
+    "rows": 2900,
+    "removed": 0,
+    "reason": "starting point"
+  },
+  {
+    "step": "keep README files",
+    "rows": 944,
+    "removed": 1956,
+    "reason": "documentation.csv also holds LICENSE, CONTRIBUTING.md, package.json, ...; all of those have score 0 and are not READMEs"
+  },
+  {
+    "step": "drop missing/empty text",
+    "rows": 943,
+    "removed": 1,
+    "reason": "no text to learn from"
+  },
+  {
+    "step": "drop invalid scores",
+    "rows": 943,
+    "removed": 0,
+    "reason": "score missing or outside 0-100"
+  },
+  {
+    "step": "one README per repository",
+    "rows": 933,
+    "removed": 10,
+    "reason": "same repository collected more than once (identical README text)"
+  },
+  {
+    "step": "drop exact duplicate text",
+    "rows": 933,
+    "removed": 0,
+    "reason": "identical README text in different repositories would leak across splits"
+  }
+]
