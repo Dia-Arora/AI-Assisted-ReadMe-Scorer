@@ -89,11 +89,9 @@ Good/bad threshold = median of the training scores = **61**. This is a relative 
 Length, headings and code blocks are very strongly correlated with the score, which is consistent with the score being produced by rules about README structure. A model that predicts this score is learning those rules, not human judgement.
 
 ## Figures
-- ![class_balance](figures/class_balance.png)
-- ![confusion_matrix](figures/confusion_matrix.png)
-- ![length_distribution](figures/length_distribution.png)
-- ![missing_values](figures/missing_values.png)
 - ![raw_file_types](figures/raw_file_types.png)
-- ![regression_test](figures/regression_test.png)
+- ![missing_values](figures/missing_values.png)
 - ![score_distribution](figures/score_distribution.png)
+- ![length_distribution](figures/length_distribution.png)
 - ![structure_vs_score](figures/structure_vs_score.png)
+- ![class_balance](figures/class_balance.png)

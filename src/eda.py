@@ -16,6 +16,9 @@ from features import structure_frame  # noqa: E402
 
 
 FIG = PROJECT_ROOT / "reports" / "figures"
+# only the plots this script makes (other stages also write into figures/)
+EDA_FIGURES = ["raw_file_types", "missing_values", "score_distribution", "length_distribution",
+               "structure_vs_score", "class_balance"]
 
 
 def save(fig, name):
@@ -147,7 +150,7 @@ def main():
         "that predicts this score is learning those rules, not human judgement.",
         "",
         "## Figures",
-    ] + [f"- ![{p.stem}](figures/{p.name})" for p in sorted(FIG.glob("*.png"))]
+    ] + [f"- ![{n}](figures/{n}.png)" for n in EDA_FIGURES]
     (PROJECT_ROOT / "reports" / "eda_report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
