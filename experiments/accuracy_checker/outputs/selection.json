@@ -1,0 +1,40 @@
+{
+  "classification": {
+    "selected": "+reliable_score+low_evidence",
+    "hyperparameters": "{\"C\": 3.0}",
+    "best_val_candidate": "+reliable_score+low_evidence",
+    "best_val_hyperparameters": "{\"C\": 3.0}",
+    "best_val_gain": 0.0144,
+    "tolerance": 0.01,
+    "selected_test": {
+      "accuracy": 0.8865,
+      "precision_macro": 0.8883,
+      "recall_macro": 0.8848,
+      "f1_macro": 0.8858
+    },
+    "model_a_test": {
+      "accuracy": 0.9007,
+      "precision_macro": 0.9012,
+      "recall_macro": 0.8998,
+      "f1_macro": 0.9003
+    }
+  },
+  "regression": {
+    "selected": "model_a",
+    "hyperparameters": "{\"num_leaves\": 7, \"learning_rate\": 0.05, \"n_estimators\": 300}",
+    "best_val_candidate": "+counts",
+    "best_val_hyperparameters": "{\"num_leaves\": 7, \"learning_rate\": 0.05, \"n_estimators\": 300}",
+    "best_val_gain": 0.0399,
+    "tolerance": 0.1,
+    "selected_test": {
+      "mae": 4.1762,
+      "rmse": 5.8087,
+      "r2": 0.9399
+    },
+    "model_a_test": {
+      "mae": 4.1762,
+      "rmse": 5.8087,
+      "r2": 0.9399
+    }
+  }
+}

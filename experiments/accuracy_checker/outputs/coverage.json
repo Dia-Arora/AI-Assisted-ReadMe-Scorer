@@ -1,0 +1,20 @@
+{
+  "train": {
+    "n": 653,
+    "has_tree": 653,
+    "with_accuracy_score": 578,
+    "with_reliable_score": 388
+  },
+  "val": {
+    "n": 139,
+    "has_tree": 139,
+    "with_accuracy_score": 124,
+    "with_reliable_score": 89
+  },
+  "test": {
+    "n": 141,
+    "has_tree": 141,
+    "with_accuracy_score": 114,
+    "with_reliable_score": 74
+  }
+}
