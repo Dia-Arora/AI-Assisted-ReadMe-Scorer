@@ -524,6 +524,40 @@ pytest tests/test_github_inventory_full.py tests/test_readme_references.py
 The 650 MB full inventory CSV and the per-repository cache (`data/github_inventory/trees/`)
 are git-ignored; everything else in `data/github_inventory/` is committed.
 
+## README Accuracy Checker (`src/readme_accuracy.py`)
+
+A rule-based check of whether a README's **verifiable** statements match the files in its
+repository. It is separate from the Quality Score: Model A is only loaded to show its
+score next to the accuracy result. It is never retrained or changed, and the two scores are
+never combined. No new model is trained, because there is no labelled accuracy dataset.
+
+```bash
+python src/readme_accuracy.py https://github.com/OWNER/REPO
+python src/readme_accuracy.py path/to/repo.zip --json result.json   # --no-quality skips Model A
+```
+
+From Python: `check_repository(source)` returns a dict with `quality`, `accuracy`, every
+claim, and the limitations.
+
+- **Checks:** file references (reusing `readme_references.py`), dependencies (install
+  commands and Requirements lists vs `requirements*.txt`, `pyproject.toml`, `setup.py/.cfg`,
+  `Pipfile`, `environment.yml`, `package.json`, `Cargo.toml`, `go.mod`, `Gemfile`,
+  `composer.json`), installation commands vs the setup files they need, code examples
+  (scripts, npm scripts, make targets, Python modules and imported names), and project
+  details (languages, frameworks and tools vs files and manifests).
+- **Statuses:** each claim is *verified*, *mismatch* or *unverified*. Missing evidence
+  always gives *unverified*, never *mismatch*.
+- **Score:** `100 × verified / (verified + mismatch)`. Unverified claims do not count
+  either way. If nothing could be checked, the score is "not available", not 0. Fewer than
+  3 checkable claims is flagged as low evidence.
+- **Safety:** nothing from the repository is executed. GitHub input uses the API (the
+  file tree plus at most 60 small files), and `GITHUB_TOKEN` is used only if it is already
+  set. ZIP input is read in memory with size and entry limits, and unsafe paths are skipped.
+- **Limitations:** most prose cannot be verified. Commands are not run. Only root-level
+  setup files are parsed, and `setup.py` is read as text. Technology mentions are matched
+  by name with heuristic phrase rules. Links are checked against the default branch only.
+  See [reports/readme_accuracy_report.md](reports/readme_accuracy_report.md).
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.
@@ -666,9 +700,10 @@ src/repo_metadata.py derived metadata + checks    src/train_repo_metadata.py / e
 src/github_inventory.py GitHub file-tree pilot     data/github_pilot/  its outputs (Git, not DVC)
 src/github_inventory_full.py full inventory     src/readme_references.py  README file-reference checker
 src/github_inventory_report.py full report     data/github_inventory/  full outputs (large files git-ignored)
+src/readme_accuracy.py README Accuracy Checker (rule-based, separate from the Quality Score)
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests (168)                notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (192)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 
