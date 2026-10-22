@@ -487,6 +487,43 @@ pytest tests/test_github_inventory.py            # offline tests (fake API)
 
 Re-running overwrites the outputs, and the file lists will differ as the repositories change.
 
+## Full file inventory and README file references (`src/github_inventory_full.py`, `src/readme_references.py`)
+
+The pilot extended to every repository, plus a checker that asks whether the files a
+README links to exist. Data collection and feature preparation only: no model was
+retrained, Model A is unchanged, and nothing was added to DVC or MLflow. Full write-up:
+`reports/github_inventory_full_report.md`.
+
+- **Collection (2026-10-22, with a token):** 1,210 eligible repositories, 1,200 complete
+  trees, 9 truncated by GitHub (e.g. `torvalds/linux`, `rust-lang/rust`; paths kept but
+  incomplete), 1 failed (`GrowingGit/GitHub-Chinese-Top-Charts`, 404), 3,236,546 paths,
+  about 2,400 API calls. It is resumable (one cached file per repository), never fetches a
+  repository twice, sleeps until GitHub's reset when the quota runs out, and retries
+  network errors a bounded number of times.
+- **Checker:** 59,549 links in 944 READMEs, of which 11,808 point at files in the same
+  repository (relative paths, `/rooted` paths, or github.com / raw URLs to this repo).
+  External links, anchors, GitHub web pages and empty links are recorded but not checked.
+  Result: 11,392 found, 303 not_found, 113 uncheckable (mostly links to another
+  branch or tag). A random 60 were re-checked on github.com and all 60 agreed.
+- **Features** (`data/github_inventory/readme_file_reference_features.csv`, one row per
+  README `id`): `n_internal_file_refs`, `n_file_refs_found`, `n_file_refs_not_found`,
+  `n_file_refs_uncheckable`, `file_reference_match_rate` = found / (found + not_found),
+  missing when nothing is checkable (265 of 944 READMEs). `id` and `repo_full_name` are
+  join keys, never model inputs.
+- **This is not README accuracy.** It only checks that linked paths exist today. The
+  README text is from 2026-06-27, so a `not_found` may just mean the file moved.
+
+```bash
+GITHUB_TOKEN=... python src/github_inventory_full.py   # resumable; without a token ~20 h
+python src/github_inventory_full.py --build-only       # rebuild CSVs from the cache, no API
+python src/readme_references.py --verify 30            # checker + features (+ github.com spot-check)
+python src/github_inventory_report.py                  # reports/github_inventory_full_report.md
+pytest tests/test_github_inventory_full.py tests/test_readme_references.py
+```
+
+The 650 MB full inventory CSV and the per-repository cache (`data/github_inventory/trees/`)
+are git-ignored; everything else in `data/github_inventory/` is committed.
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.
@@ -627,9 +664,11 @@ src/metadata.py      Model B join + preprocessing src/train_metadata.py / evalua
 src/readme_features.py extra README features    src/train_readme_features.py / evaluate_readme_features.py
 src/repo_metadata.py derived metadata + checks    src/train_repo_metadata.py / evaluate_repo_metadata.py
 src/github_inventory.py GitHub file-tree pilot     data/github_pilot/  its outputs (Git, not DVC)
+src/github_inventory_full.py full inventory     src/readme_references.py  README file-reference checker
+src/github_inventory_report.py full report     data/github_inventory/  full outputs (large files git-ignored)
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests (111)                notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (168)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 

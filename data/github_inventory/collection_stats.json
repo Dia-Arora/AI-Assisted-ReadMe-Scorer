@@ -1,0 +1,27 @@
+{
+  "runs": [
+    {
+      "started": "2026-10-22T19:36:02+00:00",
+      "finished": "2026-10-22T20:29:55+00:00",
+      "authenticated": true,
+      "fetched": 1190,
+      "skipped_cached": 20,
+      "api_calls": 2393,
+      "rate_limit_remaining": "2607",
+      "gave_up": 0,
+      "stopped": "",
+      "note": "reconstructed from collection.log: the run's own summary was never written because a bug in the retry pass kept it looping after the last repository; it was stopped by hand (nothing left to fetch) and the bug fixed. api_calls = 4999 - 2607 + 1 from the x-ratelimit-remaining values logged at the first and last call."
+    }
+  ],
+  "n_rows": 1210,
+  "n_eligible": 1210,
+  "n_invalid_url": 0,
+  "n_duplicates": 0,
+  "status_counts": {
+    "ok": 1200,
+    "truncated": 9,
+    "not_found": 1
+  },
+  "n_paths": 3236546,
+  "built_at": "2026-10-22T20:33:27.981059+00:00"
+}

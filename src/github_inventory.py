@@ -96,7 +96,9 @@ def select_repositories(repos, docs, n=PILOT_N, seed=PILOT_SEED):
 
 # ---------------------------------------------------------------- HTTP
 class RateLimited(Exception):
-    pass
+    def __init__(self, msg, reset_at=None, retry_after=None):
+        super().__init__(msg)
+        self.reset_at, self.retry_after = reset_at, retry_after  # epoch seconds / seconds
 
 
 def urllib_get(url, headers):
@@ -129,6 +131,7 @@ class GitHubClient:
         self._get, self._sleep = get, sleep
         self.calls = 0
         self.last_remaining = None
+        self.last_reset = None
 
     def get(self, path):
         """-> (status, data). Raises RateLimited; retries a network/5xx failure once."""
@@ -143,8 +146,12 @@ class GitHubClient:
                 self._sleep(NETWORK_RETRY_PAUSE_S)
                 continue
             self.last_remaining = hdrs.get("x-ratelimit-remaining", self.last_remaining)
+            self.last_reset = hdrs.get("x-ratelimit-reset", self.last_reset)
             if is_rate_limited(status, hdrs):
-                raise RateLimited(f"HTTP {status}, reset at {hdrs.get('x-ratelimit-reset')}")
+                reset, retry = hdrs.get("x-ratelimit-reset"), hdrs.get("retry-after")
+                raise RateLimited(f"HTTP {status}, reset at {reset}",
+                                  reset_at=int(reset) if reset and reset.isdigit() else None,
+                                  retry_after=int(retry) if retry and retry.isdigit() else None)
             if status >= 500 and attempt == 1:
                 self._sleep(NETWORK_RETRY_PAUSE_S)
                 continue
@@ -206,8 +213,18 @@ def fetch_repository(client, full_name):
         out["fetch_status"], out["error"] = "no_default_branch", ""
         return out
     out["default_branch"] = branch
+    out.update(fetch_tree(client, out["resolved_full_name"], branch))
+    return out
+
+
+def fetch_tree(client, full_name, branch):
+    """The recursive tree of one branch. Raises RateLimited.
+
+    Returns dict: fetch_status, http_status, error, truncated, entries.
+    """
+    out = {"truncated": False, "entries": [], "error": ""}
     ref = urllib.parse.quote(branch, safe="")
-    status, data = client.get(f"/repos/{out['resolved_full_name']}/git/trees/{ref}?recursive=1")
+    status, data = client.get(f"/repos/{full_name}/git/trees/{ref}?recursive=1")
     out["http_status"] = status
     if status != 200 or not isinstance(data, dict):
         out["fetch_status"], out["error"] = status_from_http(status, data, "tree")

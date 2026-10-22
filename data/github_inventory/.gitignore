@@ -1,0 +1,7 @@
+# Large or machine-local collector files: rebuild with
+#   python src/github_inventory_full.py --build-only   (from trees/, no API calls)
+/trees/
+/repository_file_inventory_full.csv
+/collector.pid
+/collection.log
+*.tmp

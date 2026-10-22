@@ -1,0 +1,36 @@
+{
+  "n_readmes": 944,
+  "n_readme_repos": 934,
+  "n_readme_repos_with_tree": 934,
+  "n_links": 59549,
+  "links_by_kind": {
+    "external": 38747,
+    "internal_file": 11808,
+    "anchor": 6298,
+    "github_web": 2355,
+    "repo_root": 315,
+    "empty": 26
+  },
+  "file_refs_by_status": {
+    "found": 11392,
+    "not_found": 303,
+    "uncheckable": 113
+  },
+  "uncheckable_reasons": {
+    "points to another branch, tag or commit": 99,
+    "malformed link target": 8,
+    "template placeholder": 3,
+    "looks like a GitHub web page link, not a file": 2,
+    "tree truncated by GitHub; path may exist": 1
+  },
+  "readmes_with_file_refs": 694,
+  "readmes_with_match_rate": 679,
+  "match_rate_median": 1.0,
+  "summary_csv_exists": true,
+  "verification": {
+    "n": 60,
+    "agrees": 60,
+    "disagrees": 0,
+    "unknown": 0
+  }
+}
