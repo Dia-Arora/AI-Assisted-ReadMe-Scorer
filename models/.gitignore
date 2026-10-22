@@ -2,3 +2,5 @@
 /regressor.joblib
 /model_b_classifier.joblib
 /model_b_regressor.joblib
+/readme_features_classifier.joblib
+/readme_features_regressor.joblib

@@ -217,3 +217,59 @@ stages:
     metrics:
       - reports/model_b_test_metrics.json:
           cache: false
+
+  # ---- Extra README-level features (documentation.csv only; validation selection, then test once)
+  train_readme_features:
+    cmd: python src/train_readme_features.py
+    deps:
+      - src/train_readme_features.py
+      - src/readme_features.py
+      - src/train_metadata.py
+      - src/train.py
+      - src/features.py
+      - src/common.py
+      - data/raw/documentation.csv
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - models/selection.json
+    params:
+      - readme_features
+      - selection
+      - tfidf
+      - lightgbm
+      - split.seed
+      - mlflow.tracking_uri
+      - mlflow.artifact_dir
+    outs:
+      - models/readme_features_classifier.joblib
+      - models/readme_features_regressor.joblib
+      - models/readme_features_selection.json:
+          cache: false
+      - reports/readme_feature_experiments.csv:
+          cache: false
+      - reports/readme_feature_importance.csv:
+          cache: false
+      - reports/figures/readme_feature_importance.png:
+          cache: false
+
+  evaluate_readme_features:
+    cmd: python src/evaluate_readme_features.py
+    deps:
+      - src/evaluate_readme_features.py
+      - src/evaluate_metadata.py
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/readme_features_classifier.joblib
+      - models/readme_features_regressor.joblib
+      - models/readme_features_selection.json
+      - reports/readme_feature_experiments.csv
+      - reports/readme_feature_importance.csv
+      - data/processed/test.csv
+    outs:
+      - reports/readme_features_vs_model_a.csv:
+          cache: false
+      - reports/readme_features_report.md:
+          cache: false
+    metrics:
+      - reports/readme_features_test_metrics.json:
+          cache: false

@@ -1,0 +1,50 @@
+{
+  "good_threshold": 61.0,
+  "selection_tolerance": {
+    "f1_tolerance": 0.01,
+    "mae_tolerance": 0.1
+  },
+  "classification": {
+    "experiment": "model_a+paragraphs",
+    "feature_groups": [
+      "paragraphs"
+    ],
+    "algorithm": "tfidf_structure_logreg",
+    "params": {
+      "C": 1.0
+    },
+    "run_id": "8c117c966f6f4f389c6a1424324e7a38",
+    "val_f1_macro": 0.8969,
+    "model_a_val_f1_macro": 0.8964,
+    "model_a_run_id": "46fa7abcd09d49638c90612a19fe1fe5",
+    "improves_over_model_a_on_validation": false,
+    "recommended": "model_a",
+    "helpful_single_groups": [
+      "paragraphs"
+    ],
+    "reason": "Among 7 feature experiments, the best validation val_f1_macro gain over Model A was +0.0005. 4 experiment(s) were within the tolerance of 0.01; the best candidate is model_a+paragraphs (val_f1_macro = 0.8969, gain +0.0005) because it adds the fewest feature groups. The gain is NOT larger than the tolerance, so it is not a meaningful improvement; Model A stays the recommended model."
+  },
+  "regression": {
+    "experiment": "model_a+readability",
+    "feature_groups": [
+      "readability"
+    ],
+    "algorithm": "tfidf_structure_lightgbm",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.05,
+      "n_estimators": 300
+    },
+    "run_id": "73d13981c95b4653aef56a26eff832ea",
+    "val_mae": 3.2533,
+    "model_a_val_mae": 3.2959,
+    "model_a_run_id": "9c96091d55f3461c847e6d271725366c",
+    "improves_over_model_a_on_validation": false,
+    "recommended": "model_a",
+    "helpful_single_groups": [
+      "readability",
+      "formatting"
+    ],
+    "reason": "Among 8 feature experiments, the best validation val_mae gain over Model A was +0.0543. 6 experiment(s) were within the tolerance of 0.1; the best candidate is model_a+readability (val_mae = 3.2533, gain +0.0426) because it adds the fewest feature groups. The gain is NOT larger than the tolerance, so it is not a meaningful improvement; Model A stays the recommended model."
+  }
+}

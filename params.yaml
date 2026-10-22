@@ -35,3 +35,8 @@ metadata:            # Model B: Model A + repository metadata (src/train_metadat
   experiment_name: readme-quality-model-b   # separate MLflow experiment; Model A runs untouched
   # tried one at a time; constant columns are skipped automatically
   candidates: [file_size, stars, forks, archived, license, language]
+
+readme_features:     # Model A + extra README-level features (src/train_readme_features.py)
+  experiment_name: readme-quality-readme-features   # separate MLflow experiment
+  # feature groups from src/readme_features.py, tried one at a time
+  groups: [file_size, paragraphs, link_types, sections, badges_tables, readability, formatting]

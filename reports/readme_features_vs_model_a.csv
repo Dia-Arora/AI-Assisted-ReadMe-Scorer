@@ -1,0 +1,5 @@
+task,model,test_accuracy,test_precision_macro,test_recall_macro,test_f1_macro,test_mae,test_rmse,test_r2
+classification,Model A,0.9007,0.9012,0.8998,0.9003,,,
+classification,best candidate (model_a+paragraphs),0.8865,0.8869,0.8855,0.8861,,,
+regression,Model A,,,,,4.1762,5.8087,0.9399
+regression,best candidate (model_a+readability),,,,,4.1124,5.7976,0.9401

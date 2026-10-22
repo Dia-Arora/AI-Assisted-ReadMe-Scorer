@@ -539,3 +539,159 @@ stages:
       hash: md5
       md5: 85b80a4fc95b4e6192833f47eec0be98
       size: 1359
+  train_readme_features:
+    cmd: python src/train_readme_features.py
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 328e3f694db7473de1a7db40d5aad0fb
+      size: 8669121
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 86d622328563899b6b192db264782b2c
+      size: 1925200
+    - path: data/raw/documentation.csv
+      hash: md5
+      md5: 02d4309a901d4aa43b3bb4991d34c730
+      size: 35296433
+    - path: models/selection.json
+      hash: md5
+      md5: 5a7f81211c4175c9e5ec30033d7700dc
+      size: 1592
+    - path: src/common.py
+      hash: md5
+      md5: 8f13511357cd60abfc3e5458af315d2e
+      size: 1600
+    - path: src/features.py
+      hash: md5
+      md5: c77685eedd537bb866c4b9edeb432f65
+      size: 2238
+    - path: src/readme_features.py
+      hash: md5
+      md5: bd2f74d8944cf2b92514b2d604a5c04d
+      size: 9041
+    - path: src/train.py
+      hash: md5
+      md5: 71a41cf8e6a02735578ec2f9405ccf8b
+      size: 17202
+    - path: src/train_metadata.py
+      hash: md5
+      md5: 1b0eacd68c27548680ca966c8d53d698
+      size: 16303
+    - path: src/train_readme_features.py
+      hash: md5
+      md5: dab1273db2fb247b368c1e7ca9ddfc3d
+      size: 14730
+    params:
+      params.yaml:
+        lightgbm:
+          num_leaves:
+          - 7
+          - 15
+          learning_rate:
+          - 0.05
+          - 0.1
+          n_estimators: 300
+        mlflow.artifact_dir: mlartifacts
+        mlflow.tracking_uri: sqlite:///mlflow.db
+        readme_features:
+          experiment_name: readme-quality-readme-features
+          groups:
+          - file_size
+          - paragraphs
+          - link_types
+          - sections
+          - badges_tables
+          - readability
+          - formatting
+        selection:
+          f1_tolerance: 0.01
+          mae_tolerance: 0.1
+        split.seed: 42
+        tfidf:
+          ngram_range:
+          - 1
+          - 2
+          min_df: 2
+          max_features: 20000
+    outs:
+    - path: models/readme_features_classifier.joblib
+      hash: md5
+      md5: ca4d53415246ce3d08c40c4b657d3bec
+      size: 940218
+    - path: models/readme_features_regressor.joblib
+      hash: md5
+      md5: 5f94aa725c04c571a46b191410ce4448
+      size: 1554903
+    - path: models/readme_features_selection.json
+      hash: md5
+      md5: d2ea80d67106fdc31a6778628b26fa2f
+      size: 1991
+    - path: reports/figures/readme_feature_importance.png
+      hash: md5
+      md5: 55e71c08ed2e386e7edaa1114913ebf3
+      size: 72911
+    - path: reports/readme_feature_experiments.csv
+      hash: md5
+      md5: cc98282475745787522f93ba89236ecb
+      size: 3994
+    - path: reports/readme_feature_importance.csv
+      hash: md5
+      md5: 81174a56195baaf915f91f4d1469056e
+      size: 2038
+  evaluate_readme_features:
+    cmd: python src/evaluate_readme_features.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: models/classifier.joblib
+      hash: md5
+      md5: 0ff78e3ea9928895511f822d7563f6f7
+      size: 938771
+    - path: models/readme_features_classifier.joblib
+      hash: md5
+      md5: ca4d53415246ce3d08c40c4b657d3bec
+      size: 940218
+    - path: models/readme_features_regressor.joblib
+      hash: md5
+      md5: 5f94aa725c04c571a46b191410ce4448
+      size: 1554903
+    - path: models/readme_features_selection.json
+      hash: md5
+      md5: d2ea80d67106fdc31a6778628b26fa2f
+      size: 1991
+    - path: models/regressor.joblib
+      hash: md5
+      md5: ef8e8df8553f44b4e7ab5bdcb7c34b7d
+      size: 1553280
+    - path: reports/readme_feature_experiments.csv
+      hash: md5
+      md5: cc98282475745787522f93ba89236ecb
+      size: 3994
+    - path: reports/readme_feature_importance.csv
+      hash: md5
+      md5: 81174a56195baaf915f91f4d1469056e
+      size: 2038
+    - path: src/evaluate_metadata.py
+      hash: md5
+      md5: aaaffb3831b9e8e5c464d59eb09ee1e8
+      size: 7379
+    - path: src/evaluate_readme_features.py
+      hash: md5
+      md5: 6e2ba90eb1c7871b738c24dbf67d90c7
+      size: 7198
+    outs:
+    - path: reports/readme_features_report.md
+      hash: md5
+      md5: aac500db229df64c447f09d193e167ef
+      size: 8402
+    - path: reports/readme_features_test_metrics.json
+      hash: md5
+      md5: fc812ac29e3ed15c6e2344328b29b56b
+      size: 1240
+    - path: reports/readme_features_vs_model_a.csv
+      hash: md5
+      md5: 6f37ab820e5e4cf3c87ee865d51849ff
+      size: 358

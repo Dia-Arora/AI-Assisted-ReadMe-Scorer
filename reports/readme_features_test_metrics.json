@@ -1,0 +1,56 @@
+{
+  "n_test": 141,
+  "good_threshold": 61.0,
+  "classification": {
+    "model_a": {
+      "features": "TF-IDF + structure",
+      "accuracy": 0.900709219858156,
+      "precision_macro": 0.9012145748987854,
+      "recall_macro": 0.899757966922146,
+      "f1_macro": 0.9003030303030303,
+      "confusion_matrix [[TN, FP], [FN, TP]]": [
+        [
+          59,
+          8
+        ],
+        [
+          6,
+          68
+        ]
+      ]
+    },
+    "best_candidate": {
+      "experiment": "model_a+paragraphs",
+      "accuracy": 0.8865248226950354,
+      "precision_macro": 0.8869433198380567,
+      "recall_macro": 0.885538523598225,
+      "f1_macro": 0.886060606060606,
+      "confusion_matrix [[TN, FP], [FN, TP]]": [
+        [
+          58,
+          9
+        ],
+        [
+          7,
+          67
+        ]
+      ]
+    },
+    "recommended": "model_a"
+  },
+  "regression": {
+    "model_a": {
+      "features": "TF-IDF + structure",
+      "mae": 4.176161033252652,
+      "rmse": 5.808669001765847,
+      "r2": 0.9398796750435908
+    },
+    "best_candidate": {
+      "experiment": "model_a+readability",
+      "mae": 4.1124165983951,
+      "rmse": 5.797554456638621,
+      "r2": 0.9401095283109532
+    },
+    "recommended": "model_a"
+  }
+}

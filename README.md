@@ -369,6 +369,45 @@ a LightGBM gain of 14, against about 900,000 for `n_headings`. Limitations: ther
 139 validation READMEs, correlated inputs share credit, and importance shows what the model
 uses, not what causes quality.
 
+## Extra README features: do they help? (`src/train_readme_features.py`, `src/evaluate_readme_features.py`)
+
+Full generated report: [`reports/readme_features_report.md`](reports/readme_features_report.md).
+
+This round uses `documentation.csv` only (no repository metadata). Model A already has 14
+structure features (length, headings, code blocks, links, images, lists, table rows, a badge
+flag and four section flags), so only features it does **not** compute were added, in seven
+small groups defined in `src/readme_features.py`: `file_size`, paragraphs, link types
+(external / in-repo / anchor / empty / bare URL), sections (examples, table of contents),
+badge and table counts, readability (sentence and word length, Flesch score) and formatting
+(inline code, heading depth, title, code share, non-ASCII share). Broken links cannot be
+checked reliably offline, so only empty or placeholder links are counted. `file_size` has a
+rank correlation of 1.00 with `n_chars`, so it was expected to add nothing.
+
+Each group was added to Model A on its own, with Model A's algorithm, hyperparameters, split
+and seed. Combinations were tried only for groups that helped alone. Selection used
+validation only, with the same tolerances as before (0.01 macro-F1, 0.1 MAE).
+
+| task | Model A (validation) | best new group (validation) | gain | meaningful? |
+|---|---|---|---|---|
+| classification (macro-F1) | 0.8964 | +paragraphs 0.8969 | +0.0005 | no |
+| regression (MAE) | 3.2959 | +readability 3.2533 | −0.043 | no (best combo, readability+formatting, 3.2416) |
+
+Six of seven groups made classification the same or worse, and five made regression
+worse or no better. **Model A stays the recommended model for both tasks.** On the test set,
+used once after selection, Model A scored macro-F1 0.9003 and MAE 4.176. The best candidates
+scored 0.8861 (+paragraphs) and 4.112 (+readability), which is in line with validation noise.
+
+**Feature importance.** Permutation importance of each structure and new column on the
+validation set (`reports/readme_feature_importance.csv`,
+`reports/figures/readme_feature_importance.png`). The new columns are near zero: paragraph
+features cost about 0.008 F1 when shuffled (± 0.008–0.009), and readability features cost
+under 0.01 MAE. Model A's own `n_code_blocks` costs 0.16 F1 and 5.4 MAE points. This fits a
+rule-based score built on structure counts that Model A already has.
+
+While writing the tests, two counting bugs turned up and were fixed: one badge was counted
+twice, and image URLs were counted as bare URLs. The first run is kept in MLflow with the
+tag `superseded`. The selections and test numbers were the same before and after the fix.
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.
@@ -412,6 +451,8 @@ python src/analyze.py          # feature importance + error analysis
 python src/check_pipeline.py   # leakage / reproducibility checks
 python src/train_metadata.py    # Model B: metadata experiments (validation)
 python src/evaluate_metadata.py # Model A vs Model B on the test set
+python src/train_readme_features.py    # extra README features (validation)
+python src/evaluate_readme_features.py # Model A vs best extra-feature model on test
 ```
 
 Tests:
@@ -453,6 +494,9 @@ records above are untouched. Each run has the tags `experiment` (e.g. `model_a+s
 data-version hashes. The selected Model B runs also carry `test_*` metrics. The `model_a`
 run in that experiment is Model A refitted by the same code; its validation score matches
 the original record exactly (`matches_model_a_record` in `reports/metadata_experiments.csv`).
+
+Extra-README-feature runs go to their own experiment, **`readme-quality-readme-features`**,
+with the tags `experiment`, `feature_groups`, `selected` and `improves_over_model_a`.
 
 View the runs:
 
@@ -496,9 +540,10 @@ src/train.py         train + MLflow + selection   src/evaluate.py   test-set eva
 src/lgbm.py          optional LightGBM import     src/analyze.py    importance + errors
 src/check_pipeline.py leakage/repro checks         scripts/          LightGBM macOS fix
 src/metadata.py      Model B join + preprocessing src/train_metadata.py / evaluate_metadata.py  Model B
+src/readme_features.py extra README features    src/train_readme_features.py / evaluate_readme_features.py
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests (41)                notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (52)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 
