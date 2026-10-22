@@ -436,6 +436,57 @@ metadata at once changes macro-F1 by −0.012 ± 0.014 and MAE by −0.001 ± 0.
 single-feature results for stars, forks, licence and language match Model B exactly. No
 feature tracks the target closely (largest |Spearman ρ| on training is 0.25, for `n_topics`).
 
+## GitHub file inventory pilot (`src/github_inventory.py`)
+
+A data-collection feasibility test only: can we get each repository's file and folder
+paths from GitHub, so README references (links, images) can later be checked against
+real files? Nothing here touches Model A, the DVC pipeline or MLflow, and `data/raw/`
+is only read.
+
+How it works, per repository (two unauthenticated REST calls, no clone, no code run):
+
+1. `GET /repos/{owner}/{repo}` to resolve the default branch (and follow renames).
+2. `GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1`
+   ([Git Trees API](https://docs.github.com/en/rest/git/trees)) for every path.
+
+Selection: 20 repositories, a seeded sample (seed 42) of those whose `repo_url` is a
+valid `https://github.com/<owner>/<repo>` matching `full_name` and that have a README in
+`documentation.csv`. Failures are recorded, not dropped: 404 (deleted or private),
+403/451 (blocked), 409 (empty repo), network errors and 5xx (one retry), truncated trees
+(GitHub caps recursive trees at 100,000 entries / 7 MB; the partial rows are kept and
+flagged). On a rate limit the run stops at once and the rest are marked
+`skipped_rate_limited`; there is no retry loop.
+
+Outputs (`data/github_pilot/`, tracked in Git, not DVC):
+
+- `repository_file_inventory.csv`: one row per path (`repo_id`, `repo_full_name`,
+  `repo_url`, `default_branch`, `path`, `file_type` file/directory/submodule,
+  `file_extension`, `size_bytes`, `fetch_status`, `tree_truncated`, `http_status`,
+  `error`, `collected_at`). Joins to the README data on `repo_full_name` / `repo_id`.
+- `repository_fetch_summary.csv`, `readme_reference_matches.csv`, `fetch_run.json`.
+- Report: `reports/github_inventory_pilot.md`.
+
+Pilot result (2026-10-22, unauthenticated): 20 attempted, 20 fetched, 0 failed,
+0 truncated, 40 API calls, 13,385 paths (11,343 files, 2,042 directories). Of 239
+in-repo README references, 230 matched a collected path and 9 did not (e.g. a missing
+`LICENSE`, a moved logo, GitHub web routes like `issues/new`). The READMEs date from
+2026-06-27 and the trees from 2026-10-22, so a miss may just mean the file moved; this
+is not an accuracy score. A separate live check confirmed the failure paths: a
+nonexistent repo returned `not_found` (404) and `chromium/chromium` returned
+`truncated` with 57,010 of its paths.
+
+Reproduce:
+
+```bash
+python src/github_inventory.py                   # 20-repo pilot (~40 API calls)
+python src/github_inventory.py --n 5             # smaller run
+GITHUB_TOKEN=... python src/github_inventory.py  # optional: 5,000 calls/hour instead of 60
+python src/github_inventory.py --references-only # redo the README check, no API calls
+pytest tests/test_github_inventory.py            # offline tests (fake API)
+```
+
+Re-running overwrites the outputs, and the file lists will differ as the repositories change.
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.
@@ -575,9 +626,10 @@ src/check_pipeline.py leakage/repro checks         scripts/          LightGBM ma
 src/metadata.py      Model B join + preprocessing src/train_metadata.py / evaluate_metadata.py  Model B
 src/readme_features.py extra README features    src/train_readme_features.py / evaluate_readme_features.py
 src/repo_metadata.py derived metadata + checks    src/train_repo_metadata.py / evaluate_repo_metadata.py
+src/github_inventory.py GitHub file-tree pilot     data/github_pilot/  its outputs (Git, not DVC)
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests (75)                notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (111)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 
