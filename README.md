@@ -526,7 +526,7 @@ feature logic in one place, so training, EDA and the tests all reuse them.
 - Training times come from a single run on one laptop and will vary a little between runs.
 - LightGBM on this Mac depends on the `libomp` workaround described under Installation.
 - Model B: repository metadata is a snapshot taken on one day (2026-06-27), and every
-  repository has at least 200 stars. Stars and forks may matter more for small projects
+  repository has at least 199 stars. Stars and forks may matter more for small projects
   that are not in this data. Validation gains of under 0.01 F1 or 0.1 MAE come down to one
   or two READMEs out of 139, which is why they are not counted as improvements.
 
