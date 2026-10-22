@@ -558,6 +558,17 @@ claim, and the limitations.
   by name with heuristic phrase rules. Links are checked against the default branch only.
   See [reports/readme_accuracy_report.md](reports/readme_accuracy_report.md).
 
+## Experiment: file-reference match rate as a model input (`experiments/file_references/`)
+
+Model A plus `file_reference_match_rate` (with and without the reference counts), on
+Model A's split, seed, algorithm and hyperparameters. The results are logged to the MLflow
+experiment `readme-quality-file-references`. The feature made no difference on test.
+Classification macro-F1 stayed at 0.9003, and the regressor never used the feature, so its
+MAE stayed at 4.1762. On validation the classifier lost 0.0076 macro-F1. **The feature is
+rejected and Model A stays the recommended model.** The README text (2026-06-27) and the
+repository file lists (2026-10-22) are four months apart, which adds noise. Details:
+`experiments/file_references/REPORT.md`.
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.

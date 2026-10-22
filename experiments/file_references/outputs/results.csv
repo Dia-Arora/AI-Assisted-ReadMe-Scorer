@@ -1,0 +1,7 @@
+task,experiment,extra_features,run_id,val_accuracy,val_precision_macro,val_recall_macro,val_f1_macro,test_accuracy,test_precision_macro,test_recall_macro,test_f1_macro,matches_model_a_val_record,matches_saved_model_a_test,val_gain,test_gain,beats_tolerance_on_val,val_mae,val_rmse,val_r2,test_mae,test_rmse,test_r2
+classification,model_a,none,3c1c223093174173bd4710d4f58a3dba,0.8993,0.8986,0.8947,0.8964,0.9007,0.9012,0.8998,0.9003,True,True,0.0,0.0,False,,,,,,
+classification,model_a+match_rate,file_reference_match_rate,59cbd71e2fa647dc862921abe0122e2b,0.8921,0.8922,0.8862,0.8888,0.9007,0.9012,0.8998,0.9003,,,-0.0076,0.0,False,,,,,,
+classification,model_a+match_rate+counts,"file_reference_match_rate,n_checkable_file_refs,n_file_refs_found",a1eb2f522c2d407dad4509dcbda6b57d,0.8849,0.8837,0.88,0.8817,0.9007,0.9012,0.8998,0.9003,,,-0.0147,0.0,False,,,,,,
+regression,model_a,none,f1c3f1e2be244cba90fbe182a1f23356,,,,,,,,,True,True,0.0,0.0,False,3.2959,4.3166,0.9572,4.1762,5.8087,0.9399
+regression,model_a+match_rate,file_reference_match_rate,d602c06ee3b046fca169e0ae61f73daf,,,,,,,,,,,0.0,0.0,False,3.2959,4.3166,0.9572,4.1762,5.8087,0.9399
+regression,model_a+match_rate+counts,"file_reference_match_rate,n_checkable_file_refs,n_file_refs_found",c2aaaa451b974d6aafc68a0f178bc7e5,,,,,,,,,,,0.0,0.0,False,3.2959,4.3166,0.9572,4.1762,5.8087,0.9399
