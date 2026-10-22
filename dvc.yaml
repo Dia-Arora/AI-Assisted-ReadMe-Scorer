@@ -273,3 +273,70 @@ stages:
     metrics:
       - reports/readme_features_test_metrics.json:
           cache: false
+
+  # ---- Repository metadata, fuller experiment (validation selection, then test once)
+  train_repo_metadata:
+    cmd: python src/train_repo_metadata.py
+    deps:
+      - src/train_repo_metadata.py
+      - src/repo_metadata.py
+      - src/metadata.py
+      - src/train_metadata.py
+      - src/train.py
+      - src/features.py
+      - src/common.py
+      - data/raw/repositories.csv
+      - data/raw/documentation.csv
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+      - models/selection.json
+    params:
+      - repository_metadata
+      - selection
+      - tfidf
+      - lightgbm
+      - split.seed
+      - mlflow.tracking_uri
+      - mlflow.artifact_dir
+    outs:
+      - models/repo_metadata_classifier.joblib
+      - models/repo_metadata_regressor.joblib
+      - models/repo_metadata_all_classifier.joblib
+      - models/repo_metadata_all_regressor.joblib
+      - models/repo_metadata_selection.json:
+          cache: false
+      - reports/repo_metadata_checks.json:
+          cache: false
+      - reports/repo_metadata_experiments.csv:
+          cache: false
+      - reports/repo_metadata_importance.csv:
+          cache: false
+      - reports/figures/repo_metadata_importance.png:
+          cache: false
+
+  evaluate_repo_metadata:
+    cmd: python src/evaluate_repo_metadata.py
+    deps:
+      - src/evaluate_repo_metadata.py
+      - src/evaluate_metadata.py
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/repo_metadata_classifier.joblib
+      - models/repo_metadata_regressor.joblib
+      - models/repo_metadata_selection.json
+      - reports/repo_metadata_experiments.csv
+      - reports/repo_metadata_importance.csv
+      - reports/repo_metadata_checks.json
+      - reports/metadata_experiments.csv
+      - data/processed/test.csv
+    params:
+      - repository_metadata.combinations
+    outs:
+      - reports/repo_metadata_vs_model_a.csv:
+          cache: false
+      - reports/repository_metadata_report.md:
+          cache: false
+    metrics:
+      - reports/repo_metadata_test_metrics.json:
+          cache: false

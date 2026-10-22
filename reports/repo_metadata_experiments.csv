@@ -1,0 +1,32 @@
+task,experiment,role,best_candidate,metadata_features,val_accuracy,val_precision_macro,val_recall_macro,val_f1_macro,val_mae,val_rmse,val_r2,n_metadata_features,run_id,train_time_s,train_accuracy,train_precision_macro,train_recall_macro,train_f1_macro,matches_model_a_record,gain_vs_model_a (val_f1_macro),passes_tolerance,train_mae,train_rmse,train_r2,gain_vs_model_a (val_mae)
+classification,model_a,Model A (baseline),False,none,0.8993,0.8986,0.8947,0.8964,,,,0,569a42fa76eb4795b9bce13fe943f1f2,1.169,0.9449,0.9447,0.945,0.9448,True,0.0,False,,,,
+classification,model_a+stars,single feature,True,stars,0.9065,0.9072,0.901,0.9036,,,,1,561f39ea31804496b7f2ce8abab100ce,1.19,0.9464,0.9462,0.9466,0.9464,,0.0072,False,,,,
+classification,model_a+forks,single feature,False,forks,0.8993,0.8986,0.8947,0.8964,,,,1,d50e5a275f8349b28a8fe3c77fd919b9,1.194,0.9449,0.9447,0.945,0.9448,,0.0,False,,,,
+classification,model_a+language,single feature,False,language,0.8921,0.889,0.8907,0.8898,,,,1,68a55490c991451486d10625f4393eee,1.201,0.9495,0.9493,0.9496,0.9494,,-0.0066,False,,,,
+classification,model_a+license,single feature,False,license,0.8777,0.8744,0.876,0.8751,,,,1,73a341ff779b4fcbaf7491bcd7191970,1.21,0.9525,0.9524,0.9525,0.9525,,-0.0213,False,,,,
+classification,model_a+repo_age_days,single feature,False,repo_age_days,0.8993,0.8986,0.8947,0.8964,,,,1,5f6e4c7f523e465f9bc062534e7fcc45,1.232,0.9464,0.9462,0.9466,0.9464,,0.0,False,,,,
+classification,model_a+days_since_update,single feature,False,days_since_update,0.9065,0.9072,0.901,0.9036,,,,1,2d53779b5a8743bcad65e20678b0bf49,1.206,0.9464,0.9462,0.9466,0.9464,,0.0072,False,,,,
+classification,model_a+n_topics,single feature,False,n_topics,0.8993,0.8969,0.8969,0.8969,,,,1,45569e44f1294512a837fd5d54d98aaa,1.218,0.9525,0.9524,0.9527,0.9525,,0.0005,False,,,,
+classification,model_a+has_description,single feature,False,has_description,0.8921,0.8903,0.8885,0.8893,,,,1,8eb72bfde18448ef86348f940eef3bb0,1.217,0.9449,0.9447,0.945,0.9448,,-0.0071,False,,,,
+classification,model_a+stars+forks,combination (popularity),False,"stars,forks",0.8993,0.8986,0.8947,0.8964,,,,2,e7d22354e49844a5bcc5c3968d090d95,1.217,0.9479,0.9478,0.9482,0.9479,,0.0,False,,,,
+classification,model_a+language+license,combination (language_license),False,"language,license",0.8849,0.8814,0.8844,0.8827,,,,2,cdcb3158f4af42c5969b1a1a145d705e,1.219,0.9541,0.9539,0.9543,0.954,,-0.0137,False,,,,
+classification,model_a+repo_age_days+days_since_update,combination (age_activity),False,"repo_age_days,days_since_update",0.9065,0.9072,0.901,0.9036,,,,2,3bb0394706ce444384c8da6ac8c72fb8,1.219,0.9464,0.9462,0.9466,0.9464,,0.0072,False,,,,
+classification,model_a+n_topics+has_description+license,combination (repo_care),False,"n_topics,has_description,license",0.8633,0.8596,0.8657,0.8615,,,,3,a980b2639b0e446db1dc65b4f47e3f5a,1.233,0.9541,0.9539,0.9542,0.954,,-0.0349,False,,,,
+classification,model_a+stars+days_since_update,combination (helped alone),False,"stars,days_since_update",0.9065,0.9072,0.901,0.9036,,,,2,0fab7e7e861e42ec8718affbcfa4a401,1.236,0.9464,0.9462,0.9466,0.9464,,0.0072,False,,,,
+classification,model_a+stars+days_since_update+n_topics,combination (helped alone),False,"stars,days_since_update,n_topics",0.9065,0.9051,0.9032,0.9041,,,,3,bf95a4cd5e2c4051ab6e5d8379525e64,1.23,0.9495,0.9493,0.9498,0.9494,,0.0077,False,,,,
+classification,model_a+stars+forks+language+license+repo_age_days+days_since_update+n_topics+has_description,combination (all metadata),False,"stars,forks,language,license,repo_age_days,days_since_update,n_topics,has_description",0.8777,0.8739,0.8782,0.8756,,,,8,350507ad580b481984bded68cc76af1f,1.267,0.9556,0.9554,0.9558,0.9556,,-0.0208,False,,,,
+regression,model_a,Model A (baseline),False,none,,,,,3.2959,4.3166,0.9572,0,5e6614e309af4b8bbb054cc717484ba0,2.566,,,,,True,,False,1.0537,1.3628,0.9961,0.0
+regression,model_a+stars,single feature,False,stars,,,,,3.3539,4.3832,0.9559,1,2414599bbc0441f88b9e9a7c56fee538,2.522,,,,,,,False,1.0572,1.3606,0.9961,-0.058
+regression,model_a+forks,single feature,False,forks,,,,,3.2959,4.3166,0.9572,1,01b244a124aa4c319c5dee6bdd6548e8,2.494,,,,,,,False,1.0537,1.3628,0.9961,0.0
+regression,model_a+language,single feature,False,language,,,,,3.29,4.3134,0.9573,1,54d498f0f3d849dc8b0a2cfcbfaf7265,2.536,,,,,,,False,1.0539,1.3645,0.9961,0.0059
+regression,model_a+license,single feature,False,license,,,,,3.2959,4.3166,0.9572,1,422c83582f8c4cf0844a1d84eaecc070,2.533,,,,,,,False,1.0537,1.3628,0.9961,0.0
+regression,model_a+repo_age_days,single feature,True,repo_age_days,,,,,3.2829,4.3159,0.9573,1,216ae31e69094a5082446d4d14947c93,2.561,,,,,,,False,1.0535,1.3598,0.9961,0.013
+regression,model_a+days_since_update,single feature,False,days_since_update,,,,,3.3093,4.3466,0.9567,1,04c9cda2e6e74e38b3a8e495614269f8,2.492,,,,,,,False,1.0507,1.3567,0.9961,-0.0134
+regression,model_a+n_topics,single feature,False,n_topics,,,,,3.2959,4.3166,0.9572,1,8854a309efb2444d84e255362880d9d4,2.522,,,,,,,False,1.0537,1.3628,0.9961,0.0
+regression,model_a+has_description,single feature,False,has_description,,,,,3.2959,4.3166,0.9572,1,f31e1e3184b64ad6bdadb8aaf18602a5,2.521,,,,,,,False,1.0537,1.3628,0.9961,0.0
+regression,model_a+stars+forks,combination (popularity),False,"stars,forks",,,,,3.356,4.3852,0.9559,2,eccf61d95fb047079ab31e1a6e032132,2.501,,,,,,,False,1.0563,1.3634,0.9961,-0.0601
+regression,model_a+language+license,combination (language_license),False,"language,license",,,,,3.29,4.3134,0.9573,2,61f5c341375849498d0ffe5c6dc50961,2.552,,,,,,,False,1.0539,1.3645,0.9961,0.0059
+regression,model_a+repo_age_days+days_since_update,combination (age_activity),False,"repo_age_days,days_since_update",,,,,3.33,4.3593,0.9564,2,3c4a60f1949f408fa4dc648cd7f0b33a,2.565,,,,,,,False,1.0517,1.3589,0.9961,-0.0341
+regression,model_a+n_topics+has_description+license,combination (repo_care),False,"n_topics,has_description,license",,,,,3.2959,4.3166,0.9572,3,e54bc3fe4cc54acd99ce06d524f5900d,2.54,,,,,,,False,1.0537,1.3628,0.9961,0.0
+regression,model_a+repo_age_days+language,combination (helped alone),False,"repo_age_days,language",,,,,3.2829,4.3159,0.9573,2,fc8e547aa86847ea8b1d3ee9a0886ced,2.536,,,,,,,False,1.0535,1.3598,0.9961,0.013
+regression,model_a+stars+forks+language+license+repo_age_days+days_since_update+n_topics+has_description,combination (all metadata),False,"stars,forks,language,license,repo_age_days,days_since_update,n_topics,has_description",,,,,3.329,4.3576,0.9564,8,7df28eb781cc46ce8578c54c8a299a97,2.576,,,,,,,False,1.0596,1.3588,0.9961,-0.0331

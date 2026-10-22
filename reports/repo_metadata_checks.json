@@ -1,0 +1,189 @@
+{
+  "whole_files": {
+    "repositories_rows": 1210,
+    "repositories_duplicate_full_name": 0,
+    "documentation_rows": 2900,
+    "documentation_repos": 986,
+    "documentation_repos_missing_in_repositories": 0,
+    "repositories_without_documentation": 224,
+    "repositories_missing_values": {
+      "description": 28,
+      "language": 26,
+      "license": 164,
+      "topics": 373
+    }
+  },
+  "train": {
+    "rows_before": 653,
+    "rows_after": 653,
+    "repo_key_matched": 653,
+    "repo_key_unmatched": 0,
+    "file_size_matched": 653,
+    "missing_values": {
+      "file_size": 0,
+      "stars": 0,
+      "forks": 0,
+      "license": 97,
+      "language": 1,
+      "archived": 0,
+      "repo_age_days": 0,
+      "days_since_update": 0,
+      "n_topics": 0,
+      "has_description": 0,
+      "has_readme": 0
+    },
+    "rows_after_derived": 653,
+    "duplicate_readme_ids": 0,
+    "dtypes": {
+      "stars": "int64",
+      "forks": "int64",
+      "repo_age_days": "float64",
+      "days_since_update": "float64",
+      "n_topics": "int64",
+      "archived": "float64",
+      "has_readme": "float64",
+      "has_description": "float64",
+      "license": "object",
+      "language": "object"
+    }
+  },
+  "val": {
+    "rows_before": 139,
+    "rows_after": 139,
+    "repo_key_matched": 139,
+    "repo_key_unmatched": 0,
+    "file_size_matched": 139,
+    "missing_values": {
+      "file_size": 0,
+      "stars": 0,
+      "forks": 0,
+      "license": 12,
+      "language": 0,
+      "archived": 0,
+      "repo_age_days": 0,
+      "days_since_update": 0,
+      "n_topics": 0,
+      "has_description": 0,
+      "has_readme": 0
+    },
+    "rows_after_derived": 139,
+    "duplicate_readme_ids": 0,
+    "dtypes": {
+      "stars": "int64",
+      "forks": "int64",
+      "repo_age_days": "float64",
+      "days_since_update": "float64",
+      "n_topics": "int64",
+      "archived": "float64",
+      "has_readme": "float64",
+      "has_description": "float64",
+      "license": "object",
+      "language": "object"
+    }
+  },
+  "test": {
+    "rows_before": 141,
+    "rows_after": 141,
+    "repo_key_matched": 141,
+    "repo_key_unmatched": 0,
+    "file_size_matched": 141,
+    "missing_values": {
+      "file_size": 0,
+      "stars": 0,
+      "forks": 0,
+      "license": 18,
+      "language": 0,
+      "archived": 0,
+      "repo_age_days": 0,
+      "days_since_update": 0,
+      "n_topics": 0,
+      "has_description": 0,
+      "has_readme": 0
+    },
+    "rows_after_derived": 141,
+    "duplicate_readme_ids": 0,
+    "dtypes": {
+      "stars": "int64",
+      "forks": "int64",
+      "repo_age_days": "float64",
+      "days_since_update": "float64",
+      "n_topics": "int64",
+      "archived": "float64",
+      "has_readme": "float64",
+      "has_description": "float64",
+      "license": "object",
+      "language": "object"
+    }
+  },
+  "constant_in_train_skipped": [
+    "archived",
+    "has_readme"
+  ],
+  "candidates_tested": [
+    "stars",
+    "forks",
+    "language",
+    "license",
+    "repo_age_days",
+    "days_since_update",
+    "n_topics",
+    "has_description"
+  ],
+  "leakage": {
+    "forbidden_inputs_used": [],
+    "excluded_inputs_used": [],
+    "never_inputs": [
+      "collected_at",
+      "created_at",
+      "description",
+      "file_size",
+      "full_name",
+      "group",
+      "id",
+      "name",
+      "owner",
+      "readme_quality_score",
+      "repo_full_name",
+      "repo_url",
+      "topics",
+      "updated_at"
+    ],
+    "association_with_target_train": {
+      "stars": {
+        "measure": "spearman_rho",
+        "value": 0.1872
+      },
+      "forks": {
+        "measure": "spearman_rho",
+        "value": 0.1081
+      },
+      "language": {
+        "measure": "eta_squared",
+        "value": 0.095
+      },
+      "license": {
+        "measure": "eta_squared",
+        "value": 0.1451
+      },
+      "repo_age_days": {
+        "measure": "spearman_rho",
+        "value": -0.0762
+      },
+      "days_since_update": {
+        "measure": "spearman_rho",
+        "value": -0.1806
+      },
+      "n_topics": {
+        "measure": "spearman_rho",
+        "value": 0.2529
+      },
+      "has_description": {
+        "measure": "spearman_rho",
+        "value": 0.0751
+      }
+    },
+    "flagged_as_possible_leak": [],
+    "readme_ids_shared_between_splits": 0,
+    "repositories_shared_between_splits": 0
+  }
+}

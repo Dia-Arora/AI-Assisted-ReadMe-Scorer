@@ -1,0 +1,56 @@
+{
+  "good_threshold": 61.0,
+  "selection_tolerance": {
+    "f1_tolerance": 0.01,
+    "mae_tolerance": 0.1
+  },
+  "classification": {
+    "experiment": "model_a+stars",
+    "metadata_features": [
+      "stars"
+    ],
+    "algorithm": "tfidf_structure_logreg",
+    "params": {
+      "C": 1.0
+    },
+    "run_id": "561f39ea31804496b7f2ce8abab100ce",
+    "val_f1_macro": 0.9036,
+    "model_a_val_f1_macro": 0.8964,
+    "model_a_run_id": "569a42fa76eb4795b9bce13fe943f1f2",
+    "improves_over_model_a_on_validation": false,
+    "recommended": "model_a",
+    "helpful_single_features": [
+      "stars",
+      "days_since_update",
+      "n_topics"
+    ],
+    "reason": "Among 15 metadata experiments, the best validation val_f1_macro gain over Model A was +0.0077. 9 experiment(s) were within the tolerance of 0.01; chose model_a+stars (val_f1_macro = 0.9036, gain +0.0072) because it adds the fewest metadata columns. This gain is NOT larger than the tolerance, so it is not counted as a real improvement over Model A; the difference is within noise for this validation set.",
+    "all_metadata_experiment": "model_a+stars+forks+language+license+repo_age_days+days_since_update+n_topics+has_description",
+    "all_metadata_run_id": "350507ad580b481984bded68cc76af1f"
+  },
+  "regression": {
+    "experiment": "model_a+repo_age_days",
+    "metadata_features": [
+      "repo_age_days"
+    ],
+    "algorithm": "tfidf_structure_lightgbm",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.05,
+      "n_estimators": 300
+    },
+    "run_id": "216ae31e69094a5082446d4d14947c93",
+    "val_mae": 3.2829,
+    "model_a_val_mae": 3.2959,
+    "model_a_run_id": "5e6614e309af4b8bbb054cc717484ba0",
+    "improves_over_model_a_on_validation": false,
+    "recommended": "model_a",
+    "helpful_single_features": [
+      "repo_age_days",
+      "language"
+    ],
+    "reason": "Among 14 metadata experiments, the best validation val_mae gain over Model A was +0.0130. 14 experiment(s) were within the tolerance of 0.1; chose model_a+repo_age_days (val_mae = 3.2829, gain +0.0130) because it adds the fewest metadata columns. This gain is NOT larger than the tolerance, so it is not counted as a real improvement over Model A; the difference is within noise for this validation set.",
+    "all_metadata_experiment": "model_a+stars+forks+language+license+repo_age_days+days_since_update+n_topics+has_description",
+    "all_metadata_run_id": "7df28eb781cc46ce8578c54c8a299a97"
+  }
+}

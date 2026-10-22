@@ -1,0 +1,29 @@
+task,model,group,kind,n_columns,scoring,importance_mean,importance_std
+classification,best: model_a+stars,README words (TF-IDF),README,20000,f1_macro,0.01,0.0048
+classification,best: model_a+stars,README structure,README,14,f1_macro,0.3879,0.0271
+classification,best: model_a+stars,stars,metadata,1,f1_macro,0.0086,0.0043
+classification,all metadata,README words (TF-IDF),README,20000,f1_macro,0.0116,0.0075
+classification,all metadata,README structure,README,14,f1_macro,0.3638,0.0205
+classification,all metadata,stars,metadata,1,f1_macro,0.0226,0.0109
+classification,all metadata,forks,metadata,1,f1_macro,0.0026,0.0086
+classification,all metadata,repo_age_days,metadata,1,f1_macro,0.0129,0.0054
+classification,all metadata,days_since_update,metadata,1,f1_macro,0.0,0.0
+classification,all metadata,n_topics,metadata,1,f1_macro,0.0034,0.0082
+classification,all metadata,has_description,metadata,1,f1_macro,-0.0065,0.0051
+classification,all metadata,language,metadata,16,f1_macro,-0.0039,0.0105
+classification,all metadata,license,metadata,11,f1_macro,-0.0014,0.0072
+classification,all metadata,all repository metadata,metadata (all),33,f1_macro,-0.0121,0.0143
+regression,best: model_a+repo_age_days,README words (TF-IDF),README,20000,neg_mae,3.5919,0.3371
+regression,best: model_a+repo_age_days,README structure,README,14,neg_mae,15.9437,0.8889
+regression,best: model_a+repo_age_days,repo_age_days,metadata,1,neg_mae,0.0008,0.0013
+regression,all metadata,README words (TF-IDF),README,20000,neg_mae,3.5446,0.341
+regression,all metadata,README structure,README,14,neg_mae,15.9018,0.8897
+regression,all metadata,stars,metadata,1,neg_mae,0.0011,0.0041
+regression,all metadata,forks,metadata,1,neg_mae,0.0001,0.0009
+regression,all metadata,repo_age_days,metadata,1,neg_mae,0.0,0.0
+regression,all metadata,days_since_update,metadata,1,neg_mae,-0.0035,0.001
+regression,all metadata,n_topics,metadata,1,neg_mae,0.0,0.0
+regression,all metadata,has_description,metadata,1,neg_mae,0.0,0.0
+regression,all metadata,language,metadata,16,neg_mae,-0.0004,0.0005
+regression,all metadata,license,metadata,11,neg_mae,0.0,0.0
+regression,all metadata,all repository metadata,metadata (all),33,neg_mae,-0.0012,0.0055

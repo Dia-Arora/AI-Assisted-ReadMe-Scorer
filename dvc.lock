@@ -695,3 +695,224 @@ stages:
       hash: md5
       md5: 6f37ab820e5e4cf3c87ee865d51849ff
       size: 358
+  train_repo_metadata:
+    cmd: python src/train_repo_metadata.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 328e3f694db7473de1a7db40d5aad0fb
+      size: 8669121
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 86d622328563899b6b192db264782b2c
+      size: 1925200
+    - path: data/raw/documentation.csv
+      hash: md5
+      md5: 02d4309a901d4aa43b3bb4991d34c730
+      size: 35296433
+    - path: data/raw/repositories.csv
+      hash: md5
+      md5: 1dc87f00213385bbec15b5c7fc9c4e76
+      size: 431253
+    - path: models/selection.json
+      hash: md5
+      md5: 5a7f81211c4175c9e5ec30033d7700dc
+      size: 1592
+    - path: src/common.py
+      hash: md5
+      md5: 8f13511357cd60abfc3e5458af315d2e
+      size: 1600
+    - path: src/features.py
+      hash: md5
+      md5: c77685eedd537bb866c4b9edeb432f65
+      size: 2238
+    - path: src/metadata.py
+      hash: md5
+      md5: d0f81ef391dffa219b188dce39b787a8
+      size: 6121
+    - path: src/repo_metadata.py
+      hash: md5
+      md5: ba33a999ba3cfa206dad4f972ba3b79b
+      size: 8253
+    - path: src/train.py
+      hash: md5
+      md5: 71a41cf8e6a02735578ec2f9405ccf8b
+      size: 17202
+    - path: src/train_metadata.py
+      hash: md5
+      md5: 1b0eacd68c27548680ca966c8d53d698
+      size: 16303
+    - path: src/train_repo_metadata.py
+      hash: md5
+      md5: ad1d03311ee7290ee0078692c9f4ba12
+      size: 15565
+    params:
+      params.yaml:
+        lightgbm:
+          num_leaves:
+          - 7
+          - 15
+          learning_rate:
+          - 0.05
+          - 0.1
+          n_estimators: 300
+        mlflow.artifact_dir: mlartifacts
+        mlflow.tracking_uri: sqlite:///mlflow.db
+        repository_metadata:
+          experiment_name: readme-quality-repository-metadata
+          candidates:
+          - stars
+          - forks
+          - language
+          - license
+          - archived
+          - has_readme
+          - repo_age_days
+          - days_since_update
+          - n_topics
+          - has_description
+          combinations:
+            popularity:
+            - stars
+            - forks
+            language_license:
+            - language
+            - license
+            age_activity:
+            - repo_age_days
+            - days_since_update
+            repo_care:
+            - n_topics
+            - has_description
+            - license
+        selection:
+          f1_tolerance: 0.01
+          mae_tolerance: 0.1
+        split.seed: 42
+        tfidf:
+          ngram_range:
+          - 1
+          - 2
+          min_df: 2
+          max_features: 20000
+    outs:
+    - path: models/repo_metadata_all_classifier.joblib
+      hash: md5
+      md5: 8ce284ca4bf1538ca2c488c271298ae0
+      size: 944730
+    - path: models/repo_metadata_all_regressor.joblib
+      hash: md5
+      md5: c9738bc3f77e6eff2dc8abf06ad61a47
+      size: 1560291
+    - path: models/repo_metadata_classifier.joblib
+      hash: md5
+      md5: 462d5f31f298339fa66128954e1a572b
+      size: 940810
+    - path: models/repo_metadata_regressor.joblib
+      hash: md5
+      md5: ac0c4c447c11608bf57a9f4563f042ce
+      size: 1555379
+    - path: models/repo_metadata_selection.json
+      hash: md5
+      md5: e4095ae62930017d5a8ef3ff26a8383b
+      size: 2467
+    - path: reports/figures/repo_metadata_importance.png
+      hash: md5
+      md5: e918562664bffb12e10849865a27bd50
+      size: 75778
+    - path: reports/repo_metadata_checks.json
+      hash: md5
+      md5: 69ded9c0cff3c556bb8d06362e1beaa9
+      size: 4338
+    - path: reports/repo_metadata_experiments.csv
+      hash: md5
+      md5: e33c946d1079497aa1f8a468d9fc21e0
+      size: 6544
+    - path: reports/repo_metadata_importance.csv
+      hash: md5
+      md5: 7084c17fbd1e6efc69155ea177244a4d
+      size: 2196
+  evaluate_repo_metadata:
+    cmd: python src/evaluate_repo_metadata.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: models/classifier.joblib
+      hash: md5
+      md5: 0ff78e3ea9928895511f822d7563f6f7
+      size: 938771
+    - path: models/regressor.joblib
+      hash: md5
+      md5: ef8e8df8553f44b4e7ab5bdcb7c34b7d
+      size: 1553280
+    - path: models/repo_metadata_classifier.joblib
+      hash: md5
+      md5: 462d5f31f298339fa66128954e1a572b
+      size: 940810
+    - path: models/repo_metadata_regressor.joblib
+      hash: md5
+      md5: ac0c4c447c11608bf57a9f4563f042ce
+      size: 1555379
+    - path: models/repo_metadata_selection.json
+      hash: md5
+      md5: e4095ae62930017d5a8ef3ff26a8383b
+      size: 2467
+    - path: reports/metadata_experiments.csv
+      hash: md5
+      md5: 37d1f6bef102224afc2c6d8558e61965
+      size: 2293
+    - path: reports/repo_metadata_checks.json
+      hash: md5
+      md5: 69ded9c0cff3c556bb8d06362e1beaa9
+      size: 4338
+    - path: reports/repo_metadata_experiments.csv
+      hash: md5
+      md5: e33c946d1079497aa1f8a468d9fc21e0
+      size: 6544
+    - path: reports/repo_metadata_importance.csv
+      hash: md5
+      md5: 7084c17fbd1e6efc69155ea177244a4d
+      size: 2196
+    - path: src/evaluate_metadata.py
+      hash: md5
+      md5: aaaffb3831b9e8e5c464d59eb09ee1e8
+      size: 7379
+    - path: src/evaluate_repo_metadata.py
+      hash: md5
+      md5: 700575465e86b6802ae4673c88a4bd56
+      size: 17526
+    params:
+      params.yaml:
+        repository_metadata.combinations:
+          popularity:
+          - stars
+          - forks
+          language_license:
+          - language
+          - license
+          age_activity:
+          - repo_age_days
+          - days_since_update
+          repo_care:
+          - n_topics
+          - has_description
+          - license
+    outs:
+    - path: reports/repo_metadata_test_metrics.json
+      hash: md5
+      md5: 5039d42bd6504fe3aed69e089c569364
+      size: 1239
+    - path: reports/repo_metadata_vs_model_a.csv
+      hash: md5
+      md5: 74151af4fe166f0e060bd702c33f23b3
+      size: 355
+    - path: reports/repository_metadata_report.md
+      hash: md5
+      md5: 65feafb06571df5783b85ea6f56dfd73
+      size: 15316

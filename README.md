@@ -408,6 +408,34 @@ While writing the tests, two counting bugs turned up and were fixed: one badge w
 twice, and image URLs were counted as bare URLs. The first run is kept in MLflow with the
 tag `superseded`. The selections and test numbers were the same before and after the fix.
 
+## Repository metadata, fuller experiment (`src/train_repo_metadata.py`, `src/evaluate_repo_metadata.py`)
+
+Full generated report: [`reports/repository_metadata_report.md`](reports/repository_metadata_report.md).
+
+This extends Model B with the same join (`repo_full_name == full_name`, 0 unmatched and 0
+duplicated README rows in every split) and the same split, seed, algorithm and
+hyperparameters as Model A. Tested one at a time: `stars`, `forks`, `language`, `license`,
+plus four derived features, `repo_age_days`, `days_since_update`, `n_topics` and
+`has_description`. `archived` and `has_readme` have one value in training, so they were
+skipped. `file_size` was left out because it duplicates README length. Combinations tried:
+stars + forks, language + license, age + activity, topics + description + licence, the
+features that helped alone, and all metadata together (15 classification and 14 regression
+metadata experiments).
+
+| task | Model A (validation) | best candidate (validation) | gain | passes tolerance? |
+|---|---|---|---|---|
+| classification (macro-F1) | 0.8964 | +stars 0.9036 | +0.0072 | no (tolerance 0.01) |
+| regression (MAE) | 3.2959 | +repo_age_days 3.2829 | −0.013 | no (tolerance 0.1) |
+
+**Model A stays the recommended model for both tasks.** On the test set, used once after
+selection, +stars gives the same macro-F1 as Model A (0.9003), and +repo_age_days gives MAE
+4.178 against Model A's 4.176. All metadata together is worse on validation (macro-F1
+0.8756, MAE 3.329). Permutation importance by feature group shows README structure carries
+almost all the signal (about 0.36–0.39 F1 and 16 MAE points when shuffled); shuffling all
+metadata at once changes macro-F1 by −0.012 ± 0.014 and MAE by −0.001 ± 0.006. The
+single-feature results for stars, forks, licence and language match Model B exactly. No
+feature tracks the target closely (largest |Spearman ρ| on training is 0.25, for `n_topics`).
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.
@@ -453,6 +481,8 @@ python src/train_metadata.py    # Model B: metadata experiments (validation)
 python src/evaluate_metadata.py # Model A vs Model B on the test set
 python src/train_readme_features.py    # extra README features (validation)
 python src/evaluate_readme_features.py # Model A vs best extra-feature model on test
+python src/train_repo_metadata.py      # repository metadata, fuller experiment (validation)
+python src/evaluate_repo_metadata.py   # Model A vs best metadata candidate on test
 ```
 
 Tests:
@@ -498,6 +528,9 @@ the original record exactly (`matches_model_a_record` in `reports/metadata_exper
 Extra-README-feature runs go to their own experiment, **`readme-quality-readme-features`**,
 with the tags `experiment`, `feature_groups`, `selected` and `improves_over_model_a`.
 
+The fuller repository metadata runs go to **`readme-quality-repository-metadata`**, with the
+tags `experiment`, `metadata_features`, `selected` and `improves_over_model_a`.
+
 View the runs:
 
 ```bash
@@ -541,9 +574,10 @@ src/lgbm.py          optional LightGBM import     src/analyze.py    importance +
 src/check_pipeline.py leakage/repro checks         scripts/          LightGBM macOS fix
 src/metadata.py      Model B join + preprocessing src/train_metadata.py / evaluate_metadata.py  Model B
 src/readme_features.py extra README features    src/train_readme_features.py / evaluate_readme_features.py
+src/repo_metadata.py derived metadata + checks    src/train_repo_metadata.py / evaluate_repo_metadata.py
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests (52)                notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (75)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 

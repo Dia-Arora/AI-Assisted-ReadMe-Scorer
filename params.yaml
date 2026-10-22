@@ -40,3 +40,15 @@ readme_features:     # Model A + extra README-level features (src/train_readme_f
   experiment_name: readme-quality-readme-features   # separate MLflow experiment
   # feature groups from src/readme_features.py, tried one at a time
   groups: [file_size, paragraphs, link_types, sections, badges_tables, readability, formatting]
+
+repository_metadata: # fuller metadata experiment (src/train_repo_metadata.py)
+  experiment_name: readme-quality-repository-metadata   # separate MLflow experiment
+  # tried one at a time; constant columns (archived, has_readme) are skipped automatically.
+  # file_size is left out on purpose: it duplicates README length.
+  candidates: [stars, forks, language, license, archived, has_readme,
+               repo_age_days, days_since_update, n_topics, has_description]
+  combinations:      # tried after the single features (plus "helped alone" and "all")
+    popularity: [stars, forks]
+    language_license: [language, license]
+    age_activity: [repo_age_days, days_since_update]
+    repo_care: [n_topics, has_description, license]

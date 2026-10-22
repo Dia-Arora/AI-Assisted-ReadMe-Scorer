@@ -4,3 +4,7 @@
 /model_b_regressor.joblib
 /readme_features_classifier.joblib
 /readme_features_regressor.joblib
+/repo_metadata_classifier.joblib
+/repo_metadata_regressor.joblib
+/repo_metadata_all_classifier.joblib
+/repo_metadata_all_regressor.joblib

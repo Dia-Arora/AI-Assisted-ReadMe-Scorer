@@ -1,0 +1,5 @@
+task,model,test_accuracy,test_precision_macro,test_recall_macro,test_f1_macro,test_mae,test_rmse,test_r2
+classification,Model A,0.9007,0.9012,0.8998,0.9003,,,
+classification,best candidate (model_a+stars),0.9007,0.9012,0.8998,0.9003,,,
+regression,Model A,,,,,4.1762,5.8087,0.9399
+regression,best candidate (model_a+repo_age_days),,,,,4.1776,5.8212,0.9396
