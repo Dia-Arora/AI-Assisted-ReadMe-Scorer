@@ -1,0 +1,71 @@
+{
+  "whole_files": {
+    "repositories_rows": 1210,
+    "repositories_duplicate_full_name": 0,
+    "documentation_rows": 2900,
+    "documentation_repos": 986,
+    "documentation_repos_missing_in_repositories": 0,
+    "repositories_without_documentation": 224,
+    "repositories_missing_values": {
+      "description": 28,
+      "language": 26,
+      "license": 164,
+      "topics": 373
+    }
+  },
+  "train": {
+    "rows_before": 653,
+    "rows_after": 653,
+    "repo_key_matched": 653,
+    "repo_key_unmatched": 0,
+    "file_size_matched": 653,
+    "missing_values": {
+      "file_size": 0,
+      "stars": 0,
+      "forks": 0,
+      "license": 97,
+      "language": 1,
+      "archived": 0
+    }
+  },
+  "val": {
+    "rows_before": 139,
+    "rows_after": 139,
+    "repo_key_matched": 139,
+    "repo_key_unmatched": 0,
+    "file_size_matched": 139,
+    "missing_values": {
+      "file_size": 0,
+      "stars": 0,
+      "forks": 0,
+      "license": 12,
+      "language": 0,
+      "archived": 0
+    }
+  },
+  "test": {
+    "rows_before": 141,
+    "rows_after": 141,
+    "repo_key_matched": 141,
+    "repo_key_unmatched": 0,
+    "file_size_matched": 141,
+    "missing_values": {
+      "file_size": 0,
+      "stars": 0,
+      "forks": 0,
+      "license": 18,
+      "language": 0,
+      "archived": 0
+    }
+  },
+  "constant_in_train_skipped": [
+    "archived"
+  ],
+  "candidates_tested": [
+    "file_size",
+    "stars",
+    "forks",
+    "license",
+    "language"
+  ]
+}

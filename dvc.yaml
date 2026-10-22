@@ -158,3 +158,62 @@ stages:
     outs:
       - reports/pipeline_checks.json:
           cache: false
+
+  # ---- Model B: Model A + repository metadata (validation selection, then test once)
+  train_metadata:
+    cmd: python src/train_metadata.py
+    deps:
+      - src/train_metadata.py
+      - src/metadata.py
+      - src/train.py
+      - src/features.py
+      - src/common.py
+      - data/raw/repositories.csv
+      - data/raw/documentation.csv
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+      - models/selection.json
+    params:
+      - metadata
+      - selection
+      - tfidf
+      - lightgbm
+      - split.seed
+      - mlflow.tracking_uri
+      - mlflow.artifact_dir
+    outs:
+      - models/model_b_classifier.joblib
+      - models/model_b_regressor.joblib
+      - models/model_b_selection.json:
+          cache: false
+      - reports/metadata_join_checks.json:
+          cache: false
+      - reports/metadata_experiments.csv:
+          cache: false
+      - reports/model_b_importance.csv:
+          cache: false
+      - reports/model_b_weights.csv:
+          cache: false
+      - reports/figures/model_b_importance.png:
+          cache: false
+
+  evaluate_metadata:
+    cmd: python src/evaluate_metadata.py
+    deps:
+      - src/evaluate_metadata.py
+      - models/classifier.joblib
+      - models/regressor.joblib
+      - models/model_b_classifier.joblib
+      - models/model_b_regressor.joblib
+      - models/model_b_selection.json
+      - reports/metadata_experiments.csv
+      - data/processed/test.csv
+    outs:
+      - reports/model_a_vs_b.csv:
+          cache: false
+      - reports/model_b_report.md:
+          cache: false
+    metrics:
+      - reports/model_b_test_metrics.json:
+          cache: false

@@ -1,0 +1,47 @@
+{
+  "good_threshold": 61.0,
+  "selection_tolerance": {
+    "f1_tolerance": 0.01,
+    "mae_tolerance": 0.1
+  },
+  "classification": {
+    "experiment": "model_a+stars",
+    "metadata_features": [
+      "stars"
+    ],
+    "algorithm": "tfidf_structure_logreg",
+    "params": {
+      "C": 1.0
+    },
+    "run_id": "f1b017c1cb274b9e9113b83dc29e25f8",
+    "val_f1_macro": 0.9036,
+    "model_a_val_f1_macro": 0.8964,
+    "model_a_run_id": "db57fdec909b4d0a8325d7d976859581",
+    "improves_over_model_a_on_validation": false,
+    "helpful_single_features": [
+      "stars"
+    ],
+    "reason": "Among 5 metadata experiments, the best validation val_f1_macro gain over Model A was +0.0072. 3 experiment(s) were within the tolerance of 0.01; chose model_a+stars (val_f1_macro = 0.9036, gain +0.0072) because it adds the fewest metadata columns. This gain is NOT larger than the tolerance, so it is not counted as a real improvement over Model A; the difference is within noise for this validation set."
+  },
+  "regression": {
+    "experiment": "model_a+language",
+    "metadata_features": [
+      "language"
+    ],
+    "algorithm": "tfidf_structure_lightgbm",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.05,
+      "n_estimators": 300
+    },
+    "run_id": "7d5d800b215342b399f189dbdf0e7638",
+    "val_mae": 3.29,
+    "model_a_val_mae": 3.2959,
+    "model_a_run_id": "5c46629475324d66a5f46372b6d1610e",
+    "improves_over_model_a_on_validation": false,
+    "helpful_single_features": [
+      "language"
+    ],
+    "reason": "Among 5 metadata experiments, the best validation val_mae gain over Model A was +0.0059. 5 experiment(s) were within the tolerance of 0.1; chose model_a+language (val_mae = 3.2900, gain +0.0059) because it adds the fewest metadata columns. This gain is NOT larger than the tolerance, so it is not counted as a real improvement over Model A; the difference is within noise for this validation set."
+  }
+}

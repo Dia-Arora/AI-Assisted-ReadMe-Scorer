@@ -1,0 +1,58 @@
+{
+  "n_test": 141,
+  "good_threshold": 61.0,
+  "classification": {
+    "model_a": {
+      "features": "TF-IDF + structure",
+      "accuracy": 0.900709219858156,
+      "precision_macro": 0.9012145748987854,
+      "recall_macro": 0.899757966922146,
+      "f1_macro": 0.9003030303030303,
+      "confusion_matrix [[TN, FP], [FN, TP]]": [
+        [
+          59,
+          8
+        ],
+        [
+          6,
+          68
+        ]
+      ]
+    },
+    "model_b": {
+      "features": "TF-IDF + structure + stars",
+      "experiment": "model_a+stars",
+      "accuracy": 0.900709219858156,
+      "precision_macro": 0.9012145748987854,
+      "recall_macro": 0.899757966922146,
+      "f1_macro": 0.9003030303030303,
+      "confusion_matrix [[TN, FP], [FN, TP]]": [
+        [
+          59,
+          8
+        ],
+        [
+          6,
+          68
+        ]
+      ]
+    },
+    "improves_over_model_a_on_validation": false
+  },
+  "regression": {
+    "model_a": {
+      "features": "TF-IDF + structure",
+      "mae": 4.176161033252652,
+      "rmse": 5.808669001765847,
+      "r2": 0.9398796750435908
+    },
+    "model_b": {
+      "features": "TF-IDF + structure + language",
+      "experiment": "model_a+language",
+      "mae": 4.174914482763497,
+      "rmse": 5.814879275771459,
+      "r2": 0.9397510523660046
+    },
+    "improves_over_model_a_on_validation": false
+  }
+}

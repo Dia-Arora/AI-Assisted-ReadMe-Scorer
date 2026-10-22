@@ -1,2 +1,4 @@
 /classifier.joblib
 /regressor.joblib
+/model_b_classifier.joblib
+/model_b_regressor.joblib

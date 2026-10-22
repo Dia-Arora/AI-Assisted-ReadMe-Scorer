@@ -1,0 +1,5 @@
+task,input,scoring,importance_mean,importance_std
+classification,content,f1_macro,0.387,0.0246
+classification,stars,f1_macro,0.0072,0.0045
+regression,content,neg_mean_absolute_error,19.813,1.185
+regression,language,neg_mean_absolute_error,-0.0015,0.0008

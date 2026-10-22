@@ -380,3 +380,162 @@ stages:
       hash: md5
       md5: f2962d693f46b08776a7d888fabf43c3
       size: 2085
+  train_metadata:
+    cmd: python src/train_metadata.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 328e3f694db7473de1a7db40d5aad0fb
+      size: 8669121
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 86d622328563899b6b192db264782b2c
+      size: 1925200
+    - path: data/raw/documentation.csv
+      hash: md5
+      md5: 02d4309a901d4aa43b3bb4991d34c730
+      size: 35296433
+    - path: data/raw/repositories.csv
+      hash: md5
+      md5: 1dc87f00213385bbec15b5c7fc9c4e76
+      size: 431253
+    - path: models/selection.json
+      hash: md5
+      md5: 5a7f81211c4175c9e5ec30033d7700dc
+      size: 1592
+    - path: src/common.py
+      hash: md5
+      md5: 8f13511357cd60abfc3e5458af315d2e
+      size: 1600
+    - path: src/features.py
+      hash: md5
+      md5: c77685eedd537bb866c4b9edeb432f65
+      size: 2238
+    - path: src/metadata.py
+      hash: md5
+      md5: d0f81ef391dffa219b188dce39b787a8
+      size: 6121
+    - path: src/train.py
+      hash: md5
+      md5: 71a41cf8e6a02735578ec2f9405ccf8b
+      size: 17202
+    - path: src/train_metadata.py
+      hash: md5
+      md5: 1b0eacd68c27548680ca966c8d53d698
+      size: 16303
+    params:
+      params.yaml:
+        lightgbm:
+          num_leaves:
+          - 7
+          - 15
+          learning_rate:
+          - 0.05
+          - 0.1
+          n_estimators: 300
+        metadata:
+          experiment_name: readme-quality-model-b
+          candidates:
+          - file_size
+          - stars
+          - forks
+          - archived
+          - license
+          - language
+        mlflow.artifact_dir: mlartifacts
+        mlflow.tracking_uri: sqlite:///mlflow.db
+        selection:
+          f1_tolerance: 0.01
+          mae_tolerance: 0.1
+        split.seed: 42
+        tfidf:
+          ngram_range:
+          - 1
+          - 2
+          min_df: 2
+          max_features: 20000
+    outs:
+    - path: models/model_b_classifier.joblib
+      hash: md5
+      md5: f8658280a3deffbdf3dc2bbf10efc4c7
+      size: 940810
+    - path: models/model_b_regressor.joblib
+      hash: md5
+      md5: 13645f8edea21aec726b49a18a0c6503
+      size: 1555766
+    - path: models/model_b_selection.json
+      hash: md5
+      md5: dfe838e4fd9cfa993659a62bca4e03e0
+      size: 1937
+    - path: reports/figures/model_b_importance.png
+      hash: md5
+      md5: b9f8afd99ce53ab6082ca85600bdfd69
+      size: 27174
+    - path: reports/metadata_experiments.csv
+      hash: md5
+      md5: 37d1f6bef102224afc2c6d8558e61965
+      size: 2293
+    - path: reports/metadata_join_checks.json
+      hash: md5
+      md5: 648dda81e3e45c8fa1049917f92d8b4e
+      size: 1459
+    - path: reports/model_b_importance.csv
+      hash: md5
+      md5: 957a2afadd0f9a1b8c2fc8e8f9100d0c
+      size: 254
+    - path: reports/model_b_weights.csv
+      hash: md5
+      md5: bd619935f6723c7269c668f0699c225a
+      size: 2935
+  evaluate_metadata:
+    cmd: python src/evaluate_metadata.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b8554e2c4e93a7d2ac6ccc6f8165bc63
+      size: 1969586
+    - path: models/classifier.joblib
+      hash: md5
+      md5: 0ff78e3ea9928895511f822d7563f6f7
+      size: 938771
+    - path: models/model_b_classifier.joblib
+      hash: md5
+      md5: f8658280a3deffbdf3dc2bbf10efc4c7
+      size: 940810
+    - path: models/model_b_regressor.joblib
+      hash: md5
+      md5: 13645f8edea21aec726b49a18a0c6503
+      size: 1555766
+    - path: models/model_b_selection.json
+      hash: md5
+      md5: dfe838e4fd9cfa993659a62bca4e03e0
+      size: 1937
+    - path: models/regressor.joblib
+      hash: md5
+      md5: ef8e8df8553f44b4e7ab5bdcb7c34b7d
+      size: 1553280
+    - path: reports/metadata_experiments.csv
+      hash: md5
+      md5: 37d1f6bef102224afc2c6d8558e61965
+      size: 2293
+    - path: src/evaluate_metadata.py
+      hash: md5
+      md5: aaaffb3831b9e8e5c464d59eb09ee1e8
+      size: 7379
+    outs:
+    - path: reports/model_a_vs_b.csv
+      hash: md5
+      md5: ba81928b929685753c410b8648743d80
+      size: 336
+    - path: reports/model_b_report.md
+      hash: md5
+      md5: db82a403fbfc2d01287aa502e9edf48e
+      size: 4763
+    - path: reports/model_b_test_metrics.json
+      hash: md5
+      md5: 85b80a4fc95b4e6192833f47eec0be98
+      size: 1359

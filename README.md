@@ -296,6 +296,79 @@ All **10/10 checks passed**, so the original split was kept unchanged:
 | same feature columns for train/val/test and the model | 20,014 columns everywhere (20,000 words + 14 structure features) |
 | retraining twice with seed 42 gives identical predictions, equal to the saved model | yes, for both models |
 
+## Model B: does repository metadata help? (`src/train_metadata.py`, `src/evaluate_metadata.py`)
+
+Full generated report: [`reports/model_b_report.md`](reports/model_b_report.md).
+
+**Question.** Model A only reads the README. Does adding facts about the repository
+(from `repositories.csv`) improve the predictions?
+
+**Join.** `documentation.repo_full_name` = `repositories.full_name` (left join onto the
+existing train/val/test rows; `file_size` comes from `documentation.csv` by document id).
+All 933 READMEs matched, `full_name` has no duplicates, and every split has the same row
+count before and after the join, so Model A and Model B are compared on exactly the same
+READMEs (`reports/metadata_join_checks.json`). The join is checked with
+`validate="many_to_one"` and fails loudly if a repository appears twice.
+
+**Controlled experiments.** Same split, same good/bad threshold (61), and Model A's own
+algorithm and hyperparameters: LogReg C=1 for good/bad, LightGBM (7 leaves, lr 0.05,
+300 trees) for the score. Only the input features change, one metadata column at a time:
+
+| feature | preprocessing | notes |
+|---|---|---|
+| `file_size` | log1p + standardise | almost the same as the README length (`n_chars`), so it overlaps Model A's inputs |
+| `stars`, `forks` | log1p + standardise | heavy-tailed counts |
+| `license`, `language` | one-hot, categories with < 5 training rows merged, unseen ones ignored | missing → `missing` |
+| `archived` | skipped | False for every README, so it carries no information |
+
+Identifiers (`id`, `repo_full_name`, `full_name`, `repo_url`, ...), dates, free text and
+`readme_quality_score` are never model inputs (`metadata.check_no_forbidden`). All
+preprocessing is fitted on the training split only. Combinations are tried only for
+features that improved validation on their own. Only one feature per task did, so no
+combinations were run.
+
+**Validation results**
+
+| experiment | val macro-F1 | val accuracy | | val MAE | val RMSE | val R² |
+|---|---|---|---|---|---|---|
+| Model A | 0.8964 | 0.8993 | | 3.2959 | 4.3166 | 0.9572 |
+| + file_size | 0.8964 | 0.8993 | | 3.2959 | 4.3166 | 0.9572 |
+| + stars | **0.9036** | 0.9065 | | 3.3539 | 4.3832 | 0.9559 |
+| + forks | 0.8964 | 0.8993 | | 3.2959 | 4.3166 | 0.9572 |
+| + license | 0.8751 | 0.8777 | | 3.2959 | 4.3166 | 0.9572 |
+| + language | 0.8898 | 0.8921 | | **3.2900** | 4.3134 | 0.9573 |
+
+**Selected Model B** (validation only, same rule as Model A: the best result, with fewer
+metadata columns preferred within 0.01 F1 / 0.1 MAE):
+classification = Model A + `stars`, regression = Model A + `language`. Both gains
+(+0.0072 F1 and −0.0059 MAE) are **smaller than the selection tolerance**, so they are
+not counted as real improvements.
+
+**Test set (used once, after selection)**
+
+| task | model | accuracy | macro-F1 | MAE | RMSE | R² |
+|---|---|---|---|---|---|---|
+| classification | Model A | 0.9007 | 0.9003 | | | |
+| classification | Model B (+stars) | 0.9007 | 0.9003 | | | |
+| regression | Model A | | | 4.1762 | 5.8087 | 0.9399 |
+| regression | Model B (+language) | | | 4.1749 | 5.8149 | 0.9398 |
+
+**Conclusion.** Repository metadata does **not** meaningfully improve README quality
+prediction on this data. Model B's classifier makes the same test predictions as Model A.
+Its regressor is within 0.002 MAE of Model A. Model A stays the recommended model. This
+fits the data: the score is rule-generated from the README itself, so information about
+the repository adds little.
+
+**Feature importance.** Permutation importance on the validation set, at the input-column
+level (`reports/model_b_importance.csv`, `reports/figures/model_b_importance.png`).
+Shuffling the README `content` costs 0.387 macro-F1 and 19.8 MAE points. Shuffling `stars`
+costs 0.007 ± 0.005 F1. Shuffling `language` *lowers* MAE by 0.0015, which means the model
+does not use it. The models' own weights agree (`reports/model_b_weights.csv`): `stars` has
+a standardised coefficient of −0.09, against 2.17 for `n_code_blocks`. `language_Python` has
+a LightGBM gain of 14, against about 900,000 for `n_headings`. Limitations: there are only
+139 validation READMEs, correlated inputs share credit, and importance shows what the model
+uses, not what causes quality.
+
 ## Installation
 
 Tested on macOS (Apple Silicon) with Python 3.12.
@@ -337,6 +410,8 @@ python src/train.py
 python src/evaluate.py
 python src/analyze.py          # feature importance + error analysis
 python src/check_pipeline.py   # leakage / reproducibility checks
+python src/train_metadata.py    # Model B: metadata experiments (validation)
+python src/evaluate_metadata.py # Model A vs Model B on the test set
 ```
 
 Tests:
@@ -371,6 +446,13 @@ Each run logs:
 The experiment holds 64 runs: 26 from Phase 1 (no `experiment_round` tag) and 38 from
 round 2 (`experiment_round=2`). Filter in the UI with
 `tags.experiment_round = "2" and tags.selected = "true"`.
+
+Model B runs go to a **separate experiment, `readme-quality-model-b`**, so the Model A
+records above are untouched. Each run has the tags `experiment` (e.g. `model_a+stars`),
+`metadata_features`, `selected`, `improves_over_model_a` (on the selected runs) and the same
+data-version hashes. The selected Model B runs also carry `test_*` metrics. The `model_a`
+run in that experiment is Model A refitted by the same code; its validation score matches
+the original record exactly (`matches_model_a_record` in `reports/metadata_experiments.csv`).
 
 View the runs:
 
@@ -413,9 +495,10 @@ src/split_data.py    train/val/test split         src/eda.py        EDA plots + 
 src/train.py         train + MLflow + selection   src/evaluate.py   test-set evaluation
 src/lgbm.py          optional LightGBM import     src/analyze.py    importance + errors
 src/check_pipeline.py leakage/repro checks         scripts/          LightGBM macOS fix
+src/metadata.py      Model B join + preprocessing src/train_metadata.py / evaluate_metadata.py  Model B
 models/              chosen models (DVC) + selection.json
 reports/             inspection, EDA, comparison, test metrics, figures/
-tests/               pytest tests (23)                notebooks/        (empty, for ad-hoc exploration)
+tests/               pytest tests (41)                notebooks/        (empty, for ad-hoc exploration)
 params.yaml          all settings                 dvc.yaml/dvc.lock pipeline definition / state
 ```
 
@@ -442,6 +525,10 @@ feature logic in one place, so training, EDA and the tests all reuse them.
   documentation words, so it may judge READMEs partly by project type.
 - Training times come from a single run on one laptop and will vary a little between runs.
 - LightGBM on this Mac depends on the `libomp` workaround described under Installation.
+- Model B: repository metadata is a snapshot taken on one day (2026-06-27), and every
+  repository has at least 200 stars. Stars and forks may matter more for small projects
+  that are not in this data. Validation gains of under 0.01 F1 or 0.1 MAE come down to one
+  or two READMEs out of 139, which is why they are not counted as improvements.
 
 ## Future improvements
 

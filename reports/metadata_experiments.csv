@@ -1,0 +1,13 @@
+task,experiment,role,selected_model_b,metadata_features,val_accuracy,val_precision_macro,val_recall_macro,val_f1_macro,val_mae,val_rmse,val_r2,n_metadata_features,run_id,train_time_s,train_accuracy,train_precision_macro,train_recall_macro,train_f1_macro,matches_model_a_record,gain_vs_model_a (val_f1_macro),train_mae,train_rmse,train_r2,gain_vs_model_a (val_mae)
+classification,model_a,Model A (baseline),False,none,0.8993,0.8986,0.8947,0.8964,,,,0,db57fdec909b4d0a8325d7d976859581,1.181,0.9449,0.9447,0.945,0.9448,True,0.0,,,,
+classification,model_a+file_size,single feature,False,file_size,0.8993,0.8986,0.8947,0.8964,,,,1,403a8b7ba4824a89bb500b9eaa01e52d,1.194,0.9449,0.9447,0.945,0.9448,,0.0,,,,
+classification,model_a+stars,single feature,True,stars,0.9065,0.9072,0.901,0.9036,,,,1,f1b017c1cb274b9e9113b83dc29e25f8,1.196,0.9464,0.9462,0.9466,0.9464,,0.0072,,,,
+classification,model_a+forks,single feature,False,forks,0.8993,0.8986,0.8947,0.8964,,,,1,ebca617b3a4f4b4ebf714a26d0023491,1.217,0.9449,0.9447,0.945,0.9448,,0.0,,,,
+classification,model_a+license,single feature,False,license,0.8777,0.8744,0.876,0.8751,,,,1,14d35f80f7d2422ea29b55d931c26717,1.213,0.9525,0.9524,0.9525,0.9525,,-0.0213,,,,
+classification,model_a+language,single feature,False,language,0.8921,0.889,0.8907,0.8898,,,,1,3401a389a2894154a10df16a98853230,1.215,0.9495,0.9493,0.9496,0.9494,,-0.0066,,,,
+regression,model_a,Model A (baseline),False,none,,,,,3.2959,4.3166,0.9572,0,5c46629475324d66a5f46372b6d1610e,2.481,,,,,True,,1.0537,1.3628,0.9961,0.0
+regression,model_a+file_size,single feature,False,file_size,,,,,3.2959,4.3166,0.9572,1,c1ce79cb30fb446cb20348eb7cda00b6,2.529,,,,,,,1.0537,1.3628,0.9961,0.0
+regression,model_a+stars,single feature,False,stars,,,,,3.3539,4.3832,0.9559,1,8d1b78072006460896b29e455a65926a,2.484,,,,,,,1.0572,1.3606,0.9961,-0.058
+regression,model_a+forks,single feature,False,forks,,,,,3.2959,4.3166,0.9572,1,5dba47ceb20948ce8689b04989daed6e,2.502,,,,,,,1.0537,1.3628,0.9961,0.0
+regression,model_a+license,single feature,False,license,,,,,3.2959,4.3166,0.9572,1,8c5867085ce2491fac4bd65eed160710,2.459,,,,,,,1.0537,1.3628,0.9961,0.0
+regression,model_a+language,single feature,True,language,,,,,3.29,4.3134,0.9573,1,7d5d800b215342b399f189dbdf0e7638,2.459,,,,,,,1.0539,1.3645,0.9961,0.0059
