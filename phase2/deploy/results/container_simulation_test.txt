@@ -1,0 +1,63 @@
+Container layout test WITHOUT Docker (Docker Desktop is not installed on the Mac yet)
+Date: 2026-11-09   Machine: macOS (Apple Silicon), Python 3.12.14
+
+What was done
+- Built the bundle with: python phase2/deploy/build_bundle.py --container-root <scratch>/app
+  (same script the Docker build uses; only the container path differs from /app).
+- Copied EXACTLY the files the Dockerfile copies into <scratch>/app (nothing else from the repo),
+  with the original mlflow.db and mlartifacts/ not reachable through any path in the copy.
+- Created a fresh virtualenv from phase2/deploy/requirements-docker.txt only (venv 484 MB).
+- Ran the app the same way as the Dockerfile CMD:
+  MODEL_SOURCE=registry MLFLOW_TRACKING_URI=sqlite:///<scratch>/app/mlflow_registry/mlflow.db
+  uvicorn main:app --app-dir phase2/app/backend --host 127.0.0.1 --port 8765
+
+Results
+PASS  bundle built: 58 MB (2 registered model versions, registry copy, Model A files, train.csv);
+      354 absolute host paths rewritten in the registry COPY, none left under mlartifacts
+PASS  app ready after ~12 s (registry) / ~6 s (files)
+PASS  GET /health -> models_loaded=true, source=registry, both models version 1, alias candidate,
+      deployment_status=candidate, production_approved=false
+PASS  GET /ui/, /ui/app.js, /docs -> 200
+PASS  POST /predict -> status/score/classifier/regressor returned (both predictions kept)
+PASS  POST /predict/file (.md upload) -> 200
+PASS  POST /predict {"text": ""} -> 422 invalid_input
+PASS  Frontend in a browser: typed a README, clicked Analyse, result shown
+      ("20.0/100 Bad ... model source: registry")
+PASS  MODEL_SOURCE=files also starts (MD5 check passed)
+Memory (RSS after predictions): registry mode 466 MB, files mode 292 MB
+
+check_container.py output (registry models vs Model A files on 9 READMEs):
+{
+  "tracking_uri": "sqlite:///<scratch>/app/mlflow_registry/mlflow.db",
+  "n_texts": 9,
+  "model_files_md5_ok": true,
+  "registry": {
+    "readme-quality-classifier": {
+      "version": 1,
+      "loaded": true,
+      "identical_to_file": true,
+      "artifact_uri": "file://<scratch>/app/mlflow_registry/mlartifacts/models/m-16e179b76a694ee4af9fe18a56595d22/artifacts",
+      "deployment_status": "candidate",
+      "production_approved": "false"
+    },
+    "readme-quality-regressor": {
+      "version": 1,
+      "loaded": true,
+      "identical_to_file": true,
+      "artifact_uri": "file://<scratch>/app/mlflow_registry/mlartifacts/models/m-6882ccacf8f540abb6977da7a1b64d87/artifacts",
+      "deployment_status": "candidate",
+      "production_approved": "false"
+    }
+  },
+  "service": {
+    "source": "files",
+    "status": "bad",
+    "score": 28.87,
+    "classifier_label": "bad",
+    "threshold": 61.0
+  },
+  "all_checks_passed": true
+}
+
+Still to do: the real Docker build. Run  sh phase2/deploy/docker_smoke_test.sh  after installing
+Docker Desktop; it writes phase2/deploy/results/docker_build_test.txt.

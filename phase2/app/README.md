@@ -13,6 +13,10 @@ phase2/app/
 └── results/    api_test_results.txt, registry_verification.txt, regression_check.txt
 ```
 
+Docker, CI/CD and deployment files live in `phase2/deploy/` (plus `Dockerfile`,
+`.dockerignore`, `docker-compose.yml` and `.github/workflows/ci.yml` at the project root).
+See section D below.
+
 ## Setup (once)
 
 ```bash
@@ -89,6 +93,34 @@ Screenshots come from the real page calling the real API (backend must be runnin
 ```bash
 uv run --no-project --with websocket-client python phase2/app/frontend/screenshots/capture_screenshots.py
 ```
+
+## D. Docker, CI/CD and deployment
+
+Docker (details: `phase2/deploy/DOCKER.md`). Install Docker Desktop first, then:
+
+```bash
+python phase2/deploy/build_bundle.py        # models + portable copy of the MLflow registry
+docker compose up --build -d                # http://localhost:8000/ui/
+docker compose down                         # stop
+sh phase2/deploy/docker_smoke_test.sh       # full build + test -> phase2/deploy/results/docker_build_test.txt
+```
+
+The registry in `mlflow.db` stores Mac paths, so the image gets a *copy* of the registry
+with container paths (`build_bundle.py`); the originals are never changed. In the container
+`MODEL_SOURCE=registry` loads `models:/readme-quality-{classifier,regressor}@candidate`.
+`MLFLOW_TRACKING_URI` (new, optional) chooses the registry; without it the app uses the
+project's `mlflow.db` as before.
+
+CI (`.github/workflows/ci.yml`) runs on every push and pull request: installs dependencies,
+runs the Phase 1, Phase 2 and API tests, builds the Docker image and smoke-tests it, and
+writes a summary table. It never retrains, changes models, pushes images or deploys. Without
+a shared DVC remote, CI has no models or data, so the tests that need them are skipped (the
+summary says so); add the `DVC_REMOTE_URL` secret (plus `DVC_REMOTE_USER` /
+`DVC_REMOTE_PASSWORD` for DagsHub) to run them. Local runs: `phase2/deploy/results/ci_local_run.txt`.
+
+Deployment (not done; needs approval): `phase2/deploy/DEPLOYMENT.md` compares Hugging Face
+Spaces, Google Cloud Run and Render, and has ready-to-use configs in
+`phase2/deploy/huggingface/` and `phase2/deploy/render/`.
 
 ## Verification (2026-11-09)
 

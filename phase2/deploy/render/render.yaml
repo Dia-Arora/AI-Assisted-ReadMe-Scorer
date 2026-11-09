@@ -1,0 +1,28 @@
+# Render Blueprint (NOT active: it is kept in phase2/deploy/render/, so Render ignores it
+# until it is copied to the repository root as render.yaml and a Blueprint is created).
+#
+# The image must be built locally (it contains the bundle with Model A and the registry
+# copy, which are not in git) and pushed to a container registry first, for example
+#   ghcr.io/<github-user>/readme-quality-analyzer:<tag>
+# See phase2/deploy/DEPLOYMENT.md, Option C. Do not push or deploy without approval.
+services:
+  - type: web
+    name: readme-quality-analyzer
+    runtime: image
+    image:
+      url: ghcr.io/<github-user>/readme-quality-analyzer:1.0.0
+      # Only for a PRIVATE GHCR image: create a registry credential in the Render
+      # dashboard (GitHub user + a read:packages token) and reference it here.
+      # creds:
+      #   fromRegistryCreds:
+      #     name: ghcr-readonly
+    # free (512 MB, 0.1 CPU) is too small: the app uses ~470 MB with MODEL_SOURCE=registry.
+    # starter (512 MB) only with MODEL_SOURCE=files (~300 MB); standard (2 GB) is safe.
+    plan: standard
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_SOURCE
+        value: registry
+      - key: PORT
+        value: "8000"

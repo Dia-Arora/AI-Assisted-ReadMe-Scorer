@@ -1,0 +1,25 @@
+CI workflow tested locally (GitHub Actions itself has not run: nothing was pushed)
+Date: 2026-11-09   Python 3.12.14, macOS
+
+1. CLEAN CHECKOUT, like CI (tracked + new files only, no DVC files, fresh venv from
+   requirements.txt + phase2/app/requirements.txt + scikit-learn==1.7.2 lightgbm==4.7.0):
+   =========================== short test summary info ============================
+   SKIPPED [1] tests/test_model_b.py:87: processed data not present (run dvc pull / dvc repro)
+   SKIPPED [1] tests/test_pipeline.py:37: raw data not present (run `dvc pull`)
+   SKIPPED [1] tests/test_pipeline.py:144: run the pipeline first
+   SKIPPED [1] tests/test_repo_metadata.py:111: processed data not present (run dvc pull / dvc repro)
+   200 passed, 4 skipped in 8.28s
+   42 skipped in 1.89s
+   49 skipped, 1 warning in 0.05s
+   Before the conftest fix, phase2/tests had 1 collection ERROR in a clean checkout
+   (test_input_validation.py reads data/processed/val.csv at import). phase2/tests/conftest.py
+   now leaves that module out when the DVC files are missing; all other tests are unchanged.
+
+2. FULL LOCAL RUN in the project venv WITH models and data (what CI will run once a shared
+   DVC remote is configured):
+   204 passed in 9.53s
+   110 passed, 6 xfailed in 22.94s
+   49 passed, 1 warning in 11.83s
+
+3. Workflow file .github/workflows/ci.yml parsed as valid YAML (jobs: tests, docker).
+   The Docker job (docker build + smoke test) could not run locally: Docker not installed.

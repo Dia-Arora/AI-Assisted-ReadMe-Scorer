@@ -1,0 +1,24 @@
+# Runtime packages for the Docker image (API + frontend + MLflow registry loading).
+# Pinned to the exact versions in the project venv that trained, saved and registered
+# Model A: the pickled/skops pipelines must be loaded with the same scikit-learn and
+# LightGBM versions. Do not upgrade these without re-running the Phase 2 checks.
+# Not included (not needed at runtime): dvc, matplotlib, pytest, tabulate, httpx.
+scikit-learn==1.7.2
+lightgbm==4.7.0
+numpy==2.5.4
+scipy==1.18.1
+pandas==2.3.3
+joblib==1.6.0
+threadpoolctl==3.7.0
+skops==0.16.0
+mlflow==3.17.1
+mlflow-skinny==3.17.1
+mlflow-tracing==3.17.1
+sqlalchemy==2.1.4
+alembic==1.20.0
+pyyaml==6.0.3
+fastapi==0.143.0
+starlette==1.8.0
+pydantic==2.14.1
+uvicorn[standard]==0.54.0
+python-multipart==0.0.33

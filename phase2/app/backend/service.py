@@ -14,8 +14,8 @@ Model source (env var MODEL_SOURCE):
             phase2/model_checksums.json at start-up.
   registry  models:/readme-quality-classifier@candidate and
             models:/readme-quality-regressor@candidate from the local MLflow registry
-            (mlflow.db). They were verified identical to the files
-            (phase2/app/registry/verify_registry.py).
+            (mlflow.db, or MLFLOW_TRACKING_URI if set). They were verified identical
+            to the files (phase2/app/registry/verify_registry.py).
 """
 import json
 import os
@@ -93,7 +93,10 @@ class ModelService:
         import mlflow
         import mlflow.sklearn
         from mlflow import MlflowClient
-        mlflow.set_tracking_uri(f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}")
+        # MLFLOW_TRACKING_URI lets Docker point at its own registry copy
+        # (see phase2/deploy/build_bundle.py); the default is the project's mlflow.db.
+        mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI")
+                                or f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}")
         client = MlflowClient()
         models, versions = [], {}
         for name in REGISTRY_NAMES:

@@ -1,0 +1,24 @@
+# README Quality Analyzer: one container serves the API (/predict, /docs) and the
+# React frontend (/ui/). The frontend calls the API on the same origin, so no extra
+# network setup is needed.
+#
+#   python phase2/deploy/build_bundle.py      # once, and after the models change
+#   docker compose up --build -d              # build + start   -> http://localhost:8000/ui/
+#   docker compose logs -f app                # follow logs
+#   docker compose down                       # stop and remove the container
+#
+# Full instructions: phase2/deploy/DOCKER.md
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: readme-quality-analyzer:local
+    container_name: readme-quality-analyzer
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8000}:8000"   # only reachable from this computer
+    environment:
+      # registry (default): models:/...@candidate from the bundled registry copy
+      # files: /app/models/*.joblib (MD5-checked)
+      MODEL_SOURCE: ${MODEL_SOURCE:-registry}
+    restart: unless-stopped

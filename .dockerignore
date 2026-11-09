@@ -1,0 +1,27 @@
+# Allow-list: ignore everything, then add back only what the Dockerfile copies.
+# This keeps the build context small (no 721 MB data/, no 2.6 GB mlartifacts/,
+# no .venv) and makes it impossible to copy secrets (.env, kaggle.json, *.key) by accident.
+*
+
+!src/features.py
+!phase2/model_checksums.json
+!phase2/src/p2common.py
+!phase2/src/safe_predict.py
+!phase2/src/samples.py
+!phase2/app/backend/main.py
+!phase2/app/backend/service.py
+!phase2/app/frontend/index.html
+!phase2/app/frontend/app.js
+!phase2/app/frontend/styles.css
+!phase2/deploy/requirements-docker.txt
+!phase2/deploy/check_container.py
+!phase2/deploy/bundle/
+
+# never, even inside allowed folders
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+**/.env
+**/*.key
+**/kaggle.json
+phase2/deploy/bundle/.gitignore

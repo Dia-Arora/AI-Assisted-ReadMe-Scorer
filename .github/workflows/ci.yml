@@ -1,0 +1,218 @@
+# CI for the README Quality Analyzer (Phase 1 pipeline + Phase 2 app).
+#
+# On every push and pull request:
+#   1. install the dependencies
+#   2. run the Phase 1 tests, the Phase 2 tests and the FastAPI tests
+#   3. build the Docker image and smoke-test it
+#   4. write a pass/fail summary to the run page
+#
+# It never retrains models, never changes model files, never pushes images and never
+# deploys. Deployment is a separate, manual step (see phase2/deploy/DEPLOYMENT.md).
+#
+# Models and data are stored with DVC, and the DVC remote is currently a folder on the
+# developer's Mac, so a clean CI checkout has NO models and NO data/processed. The tests
+# that need them are skipped (they say so). To run them in CI, set up a shared DVC remote
+# and add these repository secrets (Settings > Secrets and variables > Actions):
+#   DVC_REMOTE_URL       e.g. https://dagshub.com/<user>/<repo>.dvc  or  s3://bucket/path
+#   DVC_REMOTE_USER      (optional) user name for HTTP basic auth (DagsHub)
+#   DVC_REMOTE_PASSWORD  (optional) token/password for HTTP basic auth (DagsHub)
+# No secret is needed for the ordinary tests.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  MLFLOW_DISABLE_AGENT_HINT: "1"
+  # exact versions that trained/saved Model A (see phase2/deploy/requirements-docker.txt)
+  MODEL_PINS: "scikit-learn==1.7.2 lightgbm==4.7.0"
+
+jobs:
+  tests:
+    name: Tests (Phase 1, Phase 2, API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_DVC_REMOTE: ${{ secrets.DVC_REMOTE_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            phase2/app/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r phase2/app/requirements.txt $MODEL_PINS
+          pip list | grep -i -E "^(scikit-learn|lightgbm|mlflow|fastapi|pandas|numpy) "
+
+      - name: Pull Model A and processed data from DVC (only if a shared remote is configured)
+        if: env.HAS_DVC_REMOTE == 'true'
+        env:
+          DVC_REMOTE_URL: ${{ secrets.DVC_REMOTE_URL }}
+          DVC_REMOTE_USER: ${{ secrets.DVC_REMOTE_USER }}
+          DVC_REMOTE_PASSWORD: ${{ secrets.DVC_REMOTE_PASSWORD }}
+        run: |
+          dvc remote add --local -f -d ci "$DVC_REMOTE_URL"
+          if [ -n "$DVC_REMOTE_USER" ]; then
+            dvc remote modify --local ci auth basic
+            dvc remote modify --local ci user "$DVC_REMOTE_USER"
+            dvc remote modify --local ci password "$DVC_REMOTE_PASSWORD"
+          fi
+          dvc pull models/classifier.joblib models/regressor.joblib \
+                   data/processed/train.csv data/processed/val.csv data/processed/test.csv
+
+      - name: Check model files are unchanged (if present)
+        run: |
+          python - <<'EOF'
+          import json, hashlib, pathlib
+          exp = json.loads(pathlib.Path("phase2/model_checksums.json").read_text())
+          for name, md5 in exp.items():
+              p = pathlib.Path("models") / name
+              if not p.exists():
+                  print(f"{name}: not present (DVC remote not configured)"); continue
+              got = hashlib.md5(p.read_bytes()).hexdigest()
+              assert got == md5, f"{name} changed: {got} != {md5}"
+              print(f"{name}: OK {got}")
+          EOF
+
+      - name: Phase 1 tests
+        id: phase1
+        run: python -m pytest tests -rs --junitxml=test-results/phase1.xml
+
+      - name: Phase 2 tests
+        id: phase2
+        if: success() || failure()
+        run: python -m pytest phase2/tests -rs --junitxml=test-results/phase2.xml
+
+      - name: FastAPI tests
+        id: api
+        if: success() || failure()
+        run: python -m pytest phase2/app/backend/tests -rs --junitxml=test-results/api.xml
+
+      - name: Test summary
+        if: always()
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import os, pathlib, xml.etree.ElementTree as ET
+          print("## Test results\n")
+          print("| suite | passed | failed | errors | skipped |")
+          print("|---|---|---|---|---|")
+          for name in ("phase1", "phase2", "api"):
+              p = pathlib.Path(f"test-results/{name}.xml")
+              if not p.exists():
+                  print(f"| {name} | – | – | – | not run |"); continue
+              s = ET.parse(p).getroot()
+              s = s if s.tag == "testsuite" else s.find("testsuite")
+              t, f, e, sk = (int(s.get(k, 0)) for k in ("tests", "failures", "errors", "skipped"))
+              print(f"| {name} | {t - f - e - sk} | {f} | {e} | {sk} |")
+          if os.environ.get("HAS_DVC_REMOTE") != "true":
+              print("\n> Model A files and data/processed are not available in CI (no shared DVC "
+                    "remote configured), so tests that need them were **skipped**. Add the "
+                    "`DVC_REMOTE_URL` secret to run them.")
+          EOF
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+
+  docker:
+    name: Docker build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_DVC_REMOTE: ${{ secrets.DVC_REMOTE_URL != '' }}
+      IMAGE: readme-quality-analyzer:ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: env.HAS_DVC_REMOTE == 'true'
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Pull Model A and build a files-only bundle (only if a shared remote is configured)
+        if: env.HAS_DVC_REMOTE == 'true'
+        env:
+          DVC_REMOTE_URL: ${{ secrets.DVC_REMOTE_URL }}
+          DVC_REMOTE_USER: ${{ secrets.DVC_REMOTE_USER }}
+          DVC_REMOTE_PASSWORD: ${{ secrets.DVC_REMOTE_PASSWORD }}
+        run: |
+          pip install "dvc>=3.50,<4"
+          dvc remote add --local -f -d ci "$DVC_REMOTE_URL"
+          if [ -n "$DVC_REMOTE_USER" ]; then
+            dvc remote modify --local ci auth basic
+            dvc remote modify --local ci user "$DVC_REMOTE_USER"
+            dvc remote modify --local ci password "$DVC_REMOTE_PASSWORD"
+          fi
+          dvc pull models/classifier.joblib models/regressor.joblib data/processed/train.csv
+          # mlflow.db is not in git or DVC, so CI bundles the model files only
+          python phase2/deploy/build_bundle.py --no-registry
+
+      - name: Build the Docker image
+        run: docker build --tag "$IMAGE" .
+
+      - name: Smoke test (code and dependencies, no models needed)
+        run: |
+          docker run --rm "$IMAGE" python -c "
+          import sys; sys.path.insert(0, 'phase2/app/backend')
+          import main, sklearn, lightgbm, mlflow
+          paths = sorted(r.path for r in main.app.routes)
+          print('routes:', paths)
+          assert {'/health', '/predict', '/predict/file', '/ui'} <= set(paths)
+          assert sklearn.__version__ == '1.7.2' and lightgbm.__version__ == '4.7.0'
+          print('imports OK: sklearn', sklearn.__version__, 'lightgbm', lightgbm.__version__,
+                'mlflow', mlflow.__version__)"
+
+      - name: Run the container and call the API (only when models were bundled)
+        if: env.HAS_DVC_REMOTE == 'true'
+        run: |
+          docker run -d --name app -p 8000:8000 -e MODEL_SOURCE=files "$IMAGE"
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health && break; sleep 2
+          done
+          curl -sf http://127.0.0.1:8000/health | grep '"models_loaded":true'
+          curl -sf -X POST http://127.0.0.1:8000/predict -H 'content-type: application/json' \
+               -d '{"text": "# demo\n\n## Install\n\npip install demo\n"}'
+          curl -sf -o /dev/null http://127.0.0.1:8000/ui/
+          docker exec app python phase2/deploy/check_container.py
+
+      - name: Container logs
+        if: failure() && env.HAS_DVC_REMOTE == 'true'
+        run: docker logs app || true
+
+      - name: Docker summary
+        if: always()
+        run: |
+          {
+            echo "## Docker"
+            echo ""
+            echo "- Image build: ${{ job.status }}"
+            if [ "$HAS_DVC_REMOTE" = "true" ]; then
+              echo "- Container started with Model A (files) and answered /health, /predict and /ui/."
+            else
+              echo "- Models not available in CI (no shared DVC remote), so the image was built"
+              echo "  without them and only imports/routes were checked. The full container test"
+              echo "  is run locally with phase2/deploy/docker_smoke_test.sh."
+            fi
+            echo "- Nothing was pushed or deployed."
+          } >> "$GITHUB_STEP_SUMMARY"
