@@ -1,0 +1,625 @@
+{
+  "val": {
+    "n": 139,
+    "by_language": [
+      {
+        "language_group": "C++",
+        "n": 12.0,
+        "mean_true_score": 55.6,
+        "mean_pred_score": 56.7,
+        "mae": 1.82,
+        "mean_signed_error": 1.08,
+        "true_good_rate": 0.5,
+        "pred_good_rate": 0.25,
+        "accuracy": 0.75,
+        "f1_macro": 0.733,
+        "median_words": 873.0
+      },
+      {
+        "language_group": "CSS",
+        "n": 8.0,
+        "mean_true_score": 51.8,
+        "mean_pred_score": 49.2,
+        "mae": 4.76,
+        "mean_signed_error": -2.58,
+        "true_good_rate": 0.125,
+        "pred_good_rate": 0.25,
+        "accuracy": 0.875,
+        "f1_macro": 0.795,
+        "median_words": 368.0
+      },
+      {
+        "language_group": "Go",
+        "n": 15.0,
+        "mean_true_score": 71.6,
+        "mean_pred_score": 71.2,
+        "mae": 2.56,
+        "mean_signed_error": -0.37,
+        "true_good_rate": 0.733,
+        "pred_good_rate": 0.8,
+        "accuracy": 0.933,
+        "f1_macro": 0.907,
+        "median_words": 997.0
+      },
+      {
+        "language_group": "JavaScript",
+        "n": 8.0,
+        "mean_true_score": 47.9,
+        "mean_pred_score": 46.4,
+        "mae": 3.05,
+        "mean_signed_error": -1.46,
+        "true_good_rate": 0.375,
+        "pred_good_rate": 0.5,
+        "accuracy": 0.875,
+        "f1_macro": 0.873,
+        "median_words": 399.0
+      },
+      {
+        "language_group": "Kotlin",
+        "n": 10.0,
+        "mean_true_score": 61.8,
+        "mean_pred_score": 60.8,
+        "mae": 4.05,
+        "mean_signed_error": -0.97,
+        "true_good_rate": 0.5,
+        "pred_good_rate": 0.5,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "median_words": 1053.0
+      },
+      {
+        "language_group": "Python",
+        "n": 21.0,
+        "mean_true_score": 63.5,
+        "mean_pred_score": 61.6,
+        "mae": 4.02,
+        "mean_signed_error": -1.84,
+        "true_good_rate": 0.524,
+        "pred_good_rate": 0.571,
+        "accuracy": 0.952,
+        "f1_macro": 0.952,
+        "median_words": 603.0
+      },
+      {
+        "language_group": "Ruby",
+        "n": 13.0,
+        "mean_true_score": 71.5,
+        "mean_pred_score": 70.4,
+        "mae": 4.03,
+        "mean_signed_error": -1.09,
+        "true_good_rate": 0.846,
+        "pred_good_rate": 0.769,
+        "accuracy": 0.923,
+        "f1_macro": 0.876,
+        "median_words": 1171.0
+      },
+      {
+        "language_group": "Rust",
+        "n": 9.0,
+        "mean_true_score": 68.1,
+        "mean_pred_score": 68.2,
+        "mae": 3.39,
+        "mean_signed_error": 0.13,
+        "true_good_rate": 0.778,
+        "pred_good_rate": 0.889,
+        "accuracy": 0.889,
+        "f1_macro": 0.8,
+        "median_words": 658.0
+      },
+      {
+        "language_group": "Shell",
+        "n": 9.0,
+        "mean_true_score": 68.0,
+        "mean_pred_score": 65.8,
+        "mae": 3.19,
+        "mean_signed_error": -2.22,
+        "true_good_rate": 0.667,
+        "pred_good_rate": 0.667,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "median_words": 458.0
+      },
+      {
+        "language_group": "other",
+        "n": 34.0,
+        "mean_true_score": 60.3,
+        "mean_pred_score": 59.9,
+        "mae": 2.91,
+        "mean_signed_error": -0.4,
+        "true_good_rate": 0.559,
+        "pred_good_rate": 0.588,
+        "accuracy": 0.853,
+        "f1_macro": 0.85,
+        "median_words": 608.0
+      }
+    ],
+    "kruskal_p_abs_error_by_language": 0.1438,
+    "kruskal_p_signed_error_by_language": 0.7189,
+    "kruskal_p_true_score_by_language": 0.0385,
+    "by_length_band": [
+      {
+        "length_band": "Q1 shortest",
+        "n": 35.0,
+        "mean_true_score": 36.9,
+        "mean_pred_score": 35.8,
+        "mae": 3.79,
+        "mean_signed_error": -1.09,
+        "true_good_rate": 0.057,
+        "pred_good_rate": 0.086,
+        "accuracy": 0.971,
+        "f1_macro": 0.892,
+        "median_words": 168.0
+      },
+      {
+        "length_band": "Q2",
+        "n": 35.0,
+        "mean_true_score": 62.7,
+        "mean_pred_score": 62.4,
+        "mae": 3.19,
+        "mean_signed_error": -0.35,
+        "true_good_rate": 0.571,
+        "pred_good_rate": 0.629,
+        "accuracy": 0.829,
+        "f1_macro": 0.821,
+        "median_words": 486.0
+      },
+      {
+        "length_band": "Q3",
+        "n": 34.0,
+        "mean_true_score": 69.9,
+        "mean_pred_score": 68.5,
+        "mae": 3.0,
+        "mean_signed_error": -1.4,
+        "true_good_rate": 0.794,
+        "pred_good_rate": 0.706,
+        "accuracy": 0.853,
+        "f1_macro": 0.804,
+        "median_words": 822.0
+      },
+      {
+        "length_band": "Q4 longest",
+        "n": 35.0,
+        "mean_true_score": 80.8,
+        "mean_pred_score": 80.2,
+        "mae": 3.19,
+        "mean_signed_error": -0.62,
+        "true_good_rate": 0.886,
+        "pred_good_rate": 0.943,
+        "accuracy": 0.943,
+        "f1_macro": 0.818,
+        "median_words": 2303.0
+      }
+    ],
+    "length": {
+      "spearman_words_vs_true_score": 0.751,
+      "spearman_words_vs_pred_score": 0.748,
+      "spearman_words_vs_signed_error": -0.025,
+      "kruskal_p_abs_error_by_length_band": 0.6996,
+      "kruskal_p_signed_error_by_length_band": 0.7269
+    },
+    "by_repo_type": [
+      {
+        "repo_type": "learning_material",
+        "n": 12.0,
+        "mean_true_score": 57.7,
+        "mean_pred_score": 55.9,
+        "mae": 3.85,
+        "mean_signed_error": -1.81,
+        "true_good_rate": 0.5,
+        "pred_good_rate": 0.417,
+        "accuracy": 0.917,
+        "f1_macro": 0.916,
+        "median_words": 640.0
+      },
+      {
+        "repo_type": "list_or_resources",
+        "n": 10.0,
+        "mean_true_score": 54.4,
+        "mean_pred_score": 52.3,
+        "mae": 3.08,
+        "mean_signed_error": -2.1,
+        "true_good_rate": 0.4,
+        "pred_good_rate": 0.4,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "median_words": 522.0
+      },
+      {
+        "repo_type": "software",
+        "n": 117.0,
+        "mean_true_score": 63.8,
+        "mean_pred_score": 63.1,
+        "mae": 3.26,
+        "mean_signed_error": -0.66,
+        "true_good_rate": 0.598,
+        "pred_good_rate": 0.624,
+        "accuracy": 0.889,
+        "f1_macro": 0.883,
+        "median_words": 658.0
+      }
+    ],
+    "kruskal_p_abs_error_by_repo_type": 0.7767,
+    "kruskal_p_true_score_by_repo_type": 0.2644,
+    "short_well_structured": {
+      "n": 3,
+      "mean_true_score": 55.0,
+      "mean_pred_score": 55.3,
+      "true_good_rate": 0.667,
+      "pred_good_rate": 0.667,
+      "rows": [
+        {
+          "repo_full_name": "vivisect/vivisect",
+          "n_words": 176,
+          "readme_quality_score": 39,
+          "pred_score": 36.7,
+          "pred_cls": 0
+        },
+        {
+          "repo_full_name": "thedevsaddam/docgen",
+          "n_words": 228,
+          "readme_quality_score": 63,
+          "pred_score": 63.3,
+          "pred_cls": 1
+        },
+        {
+          "repo_full_name": "mik14a/VOX4U",
+          "n_words": 273,
+          "readme_quality_score": 63,
+          "pred_score": 65.9,
+          "pred_cls": 1
+        }
+      ]
+    }
+  },
+  "val_plus_test_report_only": {
+    "n": 280,
+    "by_language": [
+      {
+        "language_group": "C",
+        "n": 17.0,
+        "mean_true_score": 42.8,
+        "mean_pred_score": 42.4,
+        "mae": 4.21,
+        "mean_signed_error": -0.39,
+        "true_good_rate": 0.235,
+        "pred_good_rate": 0.235,
+        "accuracy": 0.882,
+        "f1_macro": 0.837,
+        "median_words": 373.0
+      },
+      {
+        "language_group": "C++",
+        "n": 18.0,
+        "mean_true_score": 54.2,
+        "mean_pred_score": 54.9,
+        "mae": 2.77,
+        "mean_signed_error": 0.72,
+        "true_good_rate": 0.5,
+        "pred_good_rate": 0.333,
+        "accuracy": 0.833,
+        "f1_macro": 0.829,
+        "median_words": 812.0
+      },
+      {
+        "language_group": "CSS",
+        "n": 18.0,
+        "mean_true_score": 51.3,
+        "mean_pred_score": 51.1,
+        "mae": 4.84,
+        "mean_signed_error": -0.22,
+        "true_good_rate": 0.222,
+        "pred_good_rate": 0.333,
+        "accuracy": 0.889,
+        "f1_macro": 0.862,
+        "median_words": 448.0
+      },
+      {
+        "language_group": "Go",
+        "n": 22.0,
+        "mean_true_score": 71.8,
+        "mean_pred_score": 71.7,
+        "mae": 2.55,
+        "mean_signed_error": -0.13,
+        "true_good_rate": 0.773,
+        "pred_good_rate": 0.818,
+        "accuracy": 0.955,
+        "f1_macro": 0.93,
+        "median_words": 946.0
+      },
+      {
+        "language_group": "HTML",
+        "n": 13.0,
+        "mean_true_score": 49.3,
+        "mean_pred_score": 49.2,
+        "mae": 4.21,
+        "mean_signed_error": -0.13,
+        "true_good_rate": 0.462,
+        "pred_good_rate": 0.462,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "median_words": 354.0
+      },
+      {
+        "language_group": "Java",
+        "n": 14.0,
+        "mean_true_score": 51.0,
+        "mean_pred_score": 52.7,
+        "mae": 3.64,
+        "mean_signed_error": 1.72,
+        "true_good_rate": 0.286,
+        "pred_good_rate": 0.357,
+        "accuracy": 0.786,
+        "f1_macro": 0.754,
+        "median_words": 374.0
+      },
+      {
+        "language_group": "JavaScript",
+        "n": 16.0,
+        "mean_true_score": 53.0,
+        "mean_pred_score": 53.7,
+        "mae": 3.88,
+        "mean_signed_error": 0.7,
+        "true_good_rate": 0.5,
+        "pred_good_rate": 0.562,
+        "accuracy": 0.938,
+        "f1_macro": 0.937,
+        "median_words": 458.0
+      },
+      {
+        "language_group": "Kotlin",
+        "n": 17.0,
+        "mean_true_score": 62.1,
+        "mean_pred_score": 61.6,
+        "mae": 3.42,
+        "mean_signed_error": -0.47,
+        "true_good_rate": 0.529,
+        "pred_good_rate": 0.471,
+        "accuracy": 0.941,
+        "f1_macro": 0.941,
+        "median_words": 993.0
+      },
+      {
+        "language_group": "PHP",
+        "n": 15.0,
+        "mean_true_score": 64.7,
+        "mean_pred_score": 65.3,
+        "mae": 3.18,
+        "mean_signed_error": 0.59,
+        "true_good_rate": 0.6,
+        "pred_good_rate": 0.667,
+        "accuracy": 0.8,
+        "f1_macro": 0.785,
+        "median_words": 513.0
+      },
+      {
+        "language_group": "Python",
+        "n": 34.0,
+        "mean_true_score": 64.4,
+        "mean_pred_score": 63.5,
+        "mae": 4.32,
+        "mean_signed_error": -0.83,
+        "true_good_rate": 0.588,
+        "pred_good_rate": 0.618,
+        "accuracy": 0.912,
+        "f1_macro": 0.908,
+        "median_words": 664.0
+      },
+      {
+        "language_group": "Ruby",
+        "n": 20.0,
+        "mean_true_score": 64.8,
+        "mean_pred_score": 64.2,
+        "mae": 4.04,
+        "mean_signed_error": -0.53,
+        "true_good_rate": 0.7,
+        "pred_good_rate": 0.65,
+        "accuracy": 0.95,
+        "f1_macro": 0.943,
+        "median_words": 892.0
+      },
+      {
+        "language_group": "Rust",
+        "n": 18.0,
+        "mean_true_score": 67.2,
+        "mean_pred_score": 68.0,
+        "mae": 3.47,
+        "mean_signed_error": 0.87,
+        "true_good_rate": 0.722,
+        "pred_good_rate": 0.778,
+        "accuracy": 0.944,
+        "f1_macro": 0.926,
+        "median_words": 677.0
+      },
+      {
+        "language_group": "Shell",
+        "n": 23.0,
+        "mean_true_score": 61.7,
+        "mean_pred_score": 61.0,
+        "mae": 3.06,
+        "mean_signed_error": -0.61,
+        "true_good_rate": 0.522,
+        "pred_good_rate": 0.522,
+        "accuracy": 0.913,
+        "f1_macro": 0.913,
+        "median_words": 684.0
+      },
+      {
+        "language_group": "Swift",
+        "n": 16.0,
+        "mean_true_score": 65.4,
+        "mean_pred_score": 65.5,
+        "mae": 4.97,
+        "mean_signed_error": 0.12,
+        "true_good_rate": 0.625,
+        "pred_good_rate": 0.75,
+        "accuracy": 0.875,
+        "f1_macro": 0.855,
+        "median_words": 716.0
+      },
+      {
+        "language_group": "TypeScript",
+        "n": 19.0,
+        "mean_true_score": 65.8,
+        "mean_pred_score": 65.3,
+        "mae": 3.61,
+        "mean_signed_error": -0.54,
+        "true_good_rate": 0.789,
+        "pred_good_rate": 0.737,
+        "accuracy": 0.842,
+        "f1_macro": 0.782,
+        "median_words": 900.0
+      }
+    ],
+    "kruskal_p_abs_error_by_language": 0.3767,
+    "kruskal_p_signed_error_by_language": 0.8647,
+    "kruskal_p_true_score_by_language": 0.0017,
+    "by_length_band": [
+      {
+        "length_band": "Q1 shortest",
+        "n": 72.0,
+        "mean_true_score": 34.0,
+        "mean_pred_score": 34.1,
+        "mae": 3.78,
+        "mean_signed_error": 0.1,
+        "true_good_rate": 0.056,
+        "pred_good_rate": 0.069,
+        "accuracy": 0.958,
+        "f1_macro": 0.822,
+        "median_words": 166.0
+      },
+      {
+        "length_band": "Q2",
+        "n": 68.0,
+        "mean_true_score": 56.2,
+        "mean_pred_score": 56.7,
+        "mae": 4.1,
+        "mean_signed_error": 0.46,
+        "true_good_rate": 0.471,
+        "pred_good_rate": 0.471,
+        "accuracy": 0.853,
+        "f1_macro": 0.852,
+        "median_words": 460.0
+      },
+      {
+        "length_band": "Q3",
+        "n": 70.0,
+        "mean_true_score": 69.0,
+        "mean_pred_score": 69.2,
+        "mae": 3.08,
+        "mean_signed_error": 0.23,
+        "true_good_rate": 0.771,
+        "pred_good_rate": 0.771,
+        "accuracy": 0.829,
+        "f1_macro": 0.757,
+        "median_words": 799.0
+      },
+      {
+        "length_band": "Q4 longest",
+        "n": 70.0,
+        "mean_true_score": 82.0,
+        "mean_pred_score": 81.0,
+        "mae": 4.0,
+        "mean_signed_error": -0.94,
+        "true_good_rate": 0.914,
+        "pred_good_rate": 0.957,
+        "accuracy": 0.957,
+        "f1_macro": 0.822,
+        "median_words": 1952.0
+      }
+    ],
+    "length": {
+      "spearman_words_vs_true_score": 0.807,
+      "spearman_words_vs_pred_score": 0.817,
+      "spearman_words_vs_signed_error": -0.138,
+      "kruskal_p_abs_error_by_length_band": 0.3287,
+      "kruskal_p_signed_error_by_length_band": 0.0684
+    },
+    "by_repo_type": [
+      {
+        "repo_type": "learning_material",
+        "n": 23.0,
+        "mean_true_score": 57.5,
+        "mean_pred_score": 56.2,
+        "mae": 3.24,
+        "mean_signed_error": -1.3,
+        "true_good_rate": 0.478,
+        "pred_good_rate": 0.435,
+        "accuracy": 0.957,
+        "f1_macro": 0.956,
+        "median_words": 695.0
+      },
+      {
+        "repo_type": "list_or_resources",
+        "n": 20.0,
+        "mean_true_score": 59.2,
+        "mean_pred_score": 59.0,
+        "mae": 4.4,
+        "mean_signed_error": -0.26,
+        "true_good_rate": 0.55,
+        "pred_good_rate": 0.55,
+        "accuracy": 0.9,
+        "f1_macro": 0.899,
+        "median_words": 847.0
+      },
+      {
+        "repo_type": "software",
+        "n": 237.0,
+        "mean_true_score": 60.5,
+        "mean_pred_score": 60.6,
+        "mae": 3.73,
+        "mean_signed_error": 0.1,
+        "true_good_rate": 0.557,
+        "pred_good_rate": 0.578,
+        "accuracy": 0.895,
+        "f1_macro": 0.893,
+        "median_words": 602.0
+      }
+    ],
+    "kruskal_p_abs_error_by_repo_type": 0.7623,
+    "kruskal_p_true_score_by_repo_type": 0.9019,
+    "short_well_structured": {
+      "n": 5,
+      "mean_true_score": 56.8,
+      "mean_pred_score": 55.7,
+      "true_good_rate": 0.6,
+      "pred_good_rate": 0.8,
+      "rows": [
+        {
+          "repo_full_name": "vivisect/vivisect",
+          "n_words": 176,
+          "readme_quality_score": 39,
+          "pred_score": 36.7,
+          "pred_cls": 0
+        },
+        {
+          "repo_full_name": "thedevsaddam/docgen",
+          "n_words": 228,
+          "readme_quality_score": 63,
+          "pred_score": 63.3,
+          "pred_cls": 1
+        },
+        {
+          "repo_full_name": "mik14a/VOX4U",
+          "n_words": 273,
+          "readme_quality_score": 63,
+          "pred_score": 65.9,
+          "pred_cls": 1
+        },
+        {
+          "repo_full_name": "Ocramius/ProxyManager",
+          "n_words": 234,
+          "readme_quality_score": 57,
+          "pred_score": 60.1,
+          "pred_cls": 1
+        },
+        {
+          "repo_full_name": "ltebean/LTInfiniteScrollView-Swift",
+          "n_words": 297,
+          "readme_quality_score": 62,
+          "pred_score": 52.6,
+          "pred_cls": 1
+        }
+      ]
+    }
+  }
+}

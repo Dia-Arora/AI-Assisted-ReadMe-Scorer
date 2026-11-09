@@ -1,0 +1,5 @@
+length_band,n,mean_true_score,mean_pred_score,mae,mean_signed_error,true_good_rate,pred_good_rate,accuracy,f1_macro,median_words
+Q1 shortest,35.0,36.9,35.8,3.79,-1.09,0.057,0.086,0.971,0.892,168.0
+Q2,35.0,62.7,62.4,3.19,-0.35,0.571,0.629,0.829,0.821,486.0
+Q3,34.0,69.9,68.5,3.0,-1.4,0.794,0.706,0.853,0.804,822.0
+Q4 longest,35.0,80.8,80.2,3.19,-0.62,0.886,0.943,0.943,0.818,2303.0

@@ -1,0 +1,30 @@
+case,category,input_type,length,raw_crashed,raw_error,raw_score,raw_score_unclipped,raw_label,raw_prob_good,raw_seconds,wrapper_crashed,wrapper_status,wrapper_reason,wrapper_warnings
+empty_string,empty,str,0.0,False,,4.45,4.451730518509841,bad,0.0,0.465,False,rejected,empty README (no visible text),
+whitespace_only,empty,str,8.0,False,,4.45,4.451730518509841,bad,0.0,0.003,False,rejected,empty README (no visible text),
+newlines_only,empty,str,500.0,False,,12.01,12.006344036394713,bad,0.0,0.016,False,rejected,empty README (no visible text),
+one_word,very_short,str,5.0,False,,4.45,4.451730518509841,bad,0.0,0.003,False,ok,,"very_short,no_headings"
+title_only,very_short,str,11.0,False,,5.36,5.358746452145272,bad,0.0001,0.005,False,ok,,very_short
+one_sentence,very_short,str,40.0,False,,6.89,6.89399434506286,bad,0.0002,0.003,False,ok,,very_short
+long_real_x20,very_long,str,3875860.0,False,,56.95,56.94901578133135,good,0.9677,1.744,False,rejected,"README too long (3,875,860 characters > 1,000,000)",
+random_words_1M_chars,very_long,str,870918.0,False,,28.72,28.722942765894956,good,0.7214,0.368,False,ok,,"very_long,no_headings,models_disagree"
+single_char_500k,very_long,str,500000.0,False,,13.32,13.317265095807626,bad,0.0,0.063,False,ok,,"very_short,no_headings"
+good_readme_no_headings,missing_sections,str,1242.0,False,,43.7,43.69704664688194,bad,0.0471,0.004,False,ok,,no_headings
+good_readme_no_install_usage,missing_sections,str,781.0,False,,45.54,45.541205569888625,bad,0.0782,0.003,False,ok,,
+short_readme_no_code,missing_sections,str,141.0,False,,16.49,16.494134115071596,bad,0.0019,0.002,False,ok,,very_short
+emoji_heavy,special_chars,str,814.0,False,,8.34,8.338100952799007,bad,0.0032,0.003,False,ok,,mostly_non_text
+html_only,special_chars,str,730.0,False,,6.98,6.983996920414418,bad,0.0011,0.003,False,ok,,no_headings
+cjk_text,special_chars,str,400.0,False,,11.72,11.718050634459344,bad,0.0001,0.002,False,ok,,
+rtl_arabic,special_chars,str,700.0,False,,14.26,14.257532104826904,bad,0.0002,0.003,False,ok,,
+null_and_control_chars,special_chars,str,21.0,False,,5.61,5.614685617234523,bad,0.0001,0.003,False,ok,,"very_short,control_chars"
+unclosed_code_fence,unusual_formatting,str,135.0,False,,21.68,21.681614611571625,bad,0.001,0.002,False,ok,,very_short
+windows_line_endings,unusual_formatting,str,272.0,False,,28.87,28.87450898511989,bad,0.0173,0.003,False,ok,,
+only_symbols,unusual_formatting,str,3000.0,False,,8.83,8.831100339306662,bad,0.0,0.003,False,ok,,"very_short,mostly_non_text"
+base64_blob,unusual_formatting,str,40007.0,False,,14.53,14.532140258339972,bad,0.0,0.013,False,ok,,very_short
+none,invalid_type,NoneType,,True,AttributeError: 'NoneType' object has no attribute 'lower',,,,,0.0,False,rejected,missing input (None),
+nan,missing_value,float,,True,AttributeError: 'float' object has no attribute 'lower',,,,,0.0,False,rejected,missing input (NaN),
+pandas_NA,missing_value,NAType,,True,AttributeError: 'NAType' object has no attribute 'lower',,,,,0.0,False,rejected,missing input (pandas NA),
+integer,invalid_type,int,,True,AttributeError: 'int' object has no attribute 'lower',,,,,0.0,False,rejected,unsupported input type: int,
+bytes_utf8,invalid_type,bytes,253.0,True,TypeError: cannot use a string pattern on a bytes-like object,,,,,0.0,False,ok,,
+bytes_invalid_utf8,invalid_type,bytes,6.0,True,UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte,,,,,0.0,False,rejected,bytes are not valid UTF-8 text,
+list_of_str,invalid_type,list,,True,AttributeError: 'list' object has no attribute 'lower',,,,,0.0,False,rejected,unsupported input type: list,
+dict,invalid_type,dict,,True,AttributeError: 'dict' object has no attribute 'lower',,,,,0.0,False,rejected,unsupported input type: dict,

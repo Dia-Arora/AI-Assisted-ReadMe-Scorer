@@ -1,0 +1,11 @@
+perturbation,kind,n,mean_delta,mean_abs_delta,median_abs_delta,p95_abs_delta,max_abs_delta,share_abs_delta_gt5,share_abs_delta_gt10,class_flip_rate,flip_rate_far_from_threshold,mean_abs_prob_change
+trailing_whitespace,small,139,0.07,0.08,0.0,0.06,3.12,0.0,0.0,0.0,0.0,0.002
+windows_line_endings,small,139,0.06,0.06,0.0,0.19,2.12,0.0,0.0,0.0,0.0,0.0
+extra_blank_lines,small,139,0.46,0.48,0.0,2.99,5.05,0.007,0.0,0.022,0.0,0.018
+lowercase_all,small,139,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+typos_2pct_words,small,139,0.02,0.04,0.0,0.17,0.6,0.0,0.0,0.0,0.0,0.0
+drop_one_text_line,small,139,-0.27,0.37,0.0,1.66,5.87,0.007,0.0,0.0,0.0,0.005
+drop_one_heading_line,small_structural,139,-0.85,0.87,0.0,4.21,7.35,0.029,0.0,0.007,0.0,0.014
+add_one_short_section,small_structural,139,0.78,0.87,0.05,4.04,6.67,0.014,0.0,0.0,0.0,0.005
+duplicate_whole_readme,large,139,7.32,7.39,6.65,17.51,24.37,0.626,0.302,0.101,0.069,0.127
+append_5_filler_sections,large,139,10.33,10.34,10.94,21.9,29.58,0.655,0.547,0.223,0.184,0.218

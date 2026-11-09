@@ -1,0 +1,7 @@
+readme,n_words,our_expectation,reg_score,clf_label,prob_good
+short_but_well_written,36,good (human judgement),28.9,bad,0.017
+long_well_written,176,good,65.3,good,0.857
+minimal_placeholder,4,bad,5.4,bad,0.0
+structured_nonsense,1827,bad (no real content),64.9,good,0.956
+non_english_good,25,good (same quality as short_but_well_written),21.8,bad,0.001
+awesome_list,491,"unclear (list repo, not software)",33.2,bad,0.013

@@ -1,0 +1,19 @@
+{
+  "run_at_utc": "2026-11-09T13:47:47+00:00",
+  "python": "3.12.14",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "model_checksums_before": {
+    "classifier.joblib": "0ff78e3ea9928895511f822d7563f6f7",
+    "regressor.joblib": "ef8e8df8553f44b4e7ab5bdcb7c34b7d",
+    "selection.json": "5a7f81211c4175c9e5ec30033d7700dc"
+  },
+  "model_checksums_after": {
+    "classifier.joblib": "0ff78e3ea9928895511f822d7563f6f7",
+    "regressor.joblib": "ef8e8df8553f44b4e7ab5bdcb7c34b7d",
+    "selection.json": "5a7f81211c4175c9e5ec30033d7700dc"
+  },
+  "models_unchanged": true,
+  "test_set_used_for_threshold": false,
+  "edge_cases_raw_crashes": 8,
+  "edge_cases_wrapper_crashes": 0
+}
