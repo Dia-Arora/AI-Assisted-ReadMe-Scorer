@@ -1,0 +1,167 @@
+[
+  {
+    "case": "long_well_written",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "borderline",
+    "score": 65.29,
+    "classifier": "good",
+    "warnings": [
+      "near_threshold",
+      "borderline"
+    ],
+    "error": null
+  },
+  {
+    "case": "good_val_readme",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "good",
+    "score": 68.15,
+    "classifier": "good",
+    "warnings": [],
+    "error": null
+  },
+  {
+    "case": "bad_minimal_placeholder",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "bad",
+    "score": 5.36,
+    "classifier": "bad",
+    "warnings": [
+      "very_short"
+    ],
+    "error": null
+  },
+  {
+    "case": "short_but_well_written",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "bad",
+    "score": 28.87,
+    "classifier": "bad",
+    "warnings": [],
+    "error": null
+  },
+  {
+    "case": "non_english",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "bad",
+    "score": 21.82,
+    "classifier": "bad",
+    "warnings": [
+      "very_short"
+    ],
+    "error": null
+  },
+  {
+    "case": "borderline_val_readme",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "borderline",
+    "score": 63.32,
+    "classifier": "good",
+    "warnings": [
+      "near_threshold",
+      "borderline"
+    ],
+    "error": null
+  },
+  {
+    "case": "disagreement_val_readme",
+    "endpoint": "POST /predict",
+    "http_status": 200,
+    "status": "bad",
+    "score": 76.32,
+    "classifier": "bad",
+    "warnings": [
+      "models_disagree"
+    ],
+    "error": null
+  },
+  {
+    "case": "error_empty",
+    "endpoint": "POST /predict",
+    "http_status": 422,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "invalid_input"
+  },
+  {
+    "case": "error_not_a_string",
+    "endpoint": "POST /predict",
+    "http_status": 422,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "invalid_request"
+  },
+  {
+    "case": "error_missing_field",
+    "endpoint": "POST /predict",
+    "http_status": 422,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "invalid_request"
+  },
+  {
+    "case": "error_too_large",
+    "endpoint": "POST /predict",
+    "http_status": 413,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "input_too_large"
+  },
+  {
+    "case": "file_upload_readme_md",
+    "endpoint": "POST /predict/file",
+    "http_status": 200,
+    "status": "borderline",
+    "score": 65.29,
+    "classifier": "good",
+    "warnings": [
+      "near_threshold",
+      "borderline"
+    ],
+    "error": null
+  },
+  {
+    "case": "file_upload_wrong_type",
+    "endpoint": "POST /predict/file",
+    "http_status": 415,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "unsupported_file_type"
+  },
+  {
+    "case": "file_upload_empty",
+    "endpoint": "POST /predict/file",
+    "http_status": 422,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "invalid_input"
+  },
+  {
+    "case": "file_upload_not_utf8",
+    "endpoint": "POST /predict/file",
+    "http_status": 422,
+    "status": null,
+    "score": null,
+    "classifier": null,
+    "warnings": [],
+    "error": "invalid_input"
+  }
+]

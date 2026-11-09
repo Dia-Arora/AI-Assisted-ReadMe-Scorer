@@ -1,0 +1,3 @@
+{
+  "text": "# tinyjson\n\nA 200-line JSON parser for C with no dependencies.\n\n## Install\n\nCopy `tinyjson.c` and `tinyjson.h` into your project.\n\n## Usage\n\n```c\ntj_value *v = tj_parse(\"{\\\"a\\\": 1}\");\nprintf(\"%d\\n\", tj_get_int(v, \"a\"));\ntj_free(v);\n```\n\n## License\n\nMIT\n"
+}

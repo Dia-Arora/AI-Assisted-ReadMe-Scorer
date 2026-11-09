@@ -1,0 +1,38 @@
+{
+  "http_status": 200,
+  "body": {
+    "status": "good",
+    "score": 68.15,
+    "threshold": 61.0,
+    "borderline_band": [
+      56.0,
+      66.0
+    ],
+    "classifier": {
+      "label": "good",
+      "probability_good": 0.7886
+    },
+    "regressor": {
+      "score": 68.15,
+      "label_at_threshold": "good"
+    },
+    "models_agree": true,
+    "disagreement": null,
+    "warnings": [],
+    "input_stats": {
+      "characters": 3054,
+      "words": 387
+    },
+    "disclaimer": "The score predicts this dataset's rule-based README quality score, which mostly follows README length and structure. It has not been validated against human judgement of documentation quality. Padding can raise it; short but clear READMEs and non-English READMEs can score low. Treat it as a hint, not a verdict. The 61 threshold is provisional.",
+    "model": {
+      "source": "files",
+      "classifier": "models/classifier.joblib",
+      "regressor": "models/regressor.joblib",
+      "md5": {
+        "classifier.joblib": "0ff78e3ea9928895511f822d7563f6f7",
+        "regressor.joblib": "ef8e8df8553f44b4e7ab5bdcb7c34b7d",
+        "selection.json": "5a7f81211c4175c9e5ec30033d7700dc"
+      }
+    }
+  }
+}

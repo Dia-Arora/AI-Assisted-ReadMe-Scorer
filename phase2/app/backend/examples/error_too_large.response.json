@@ -1,0 +1,9 @@
+{
+  "http_status": 413,
+  "body": {
+    "error": {
+      "code": "input_too_large",
+      "message": "README too long (1,250,005 characters > 1,000,000)"
+    }
+  }
+}

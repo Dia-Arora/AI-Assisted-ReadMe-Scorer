@@ -1,0 +1,100 @@
+{
+  "tracking_uri": "sqlite:///mlflow.db (project root)",
+  "alias": "candidate",
+  "models": {
+    "readme-quality-classifier": {
+      "final_version": 1,
+      "load_uri": "models:/readme-quality-classifier@candidate",
+      "all_versions": [
+        1
+      ],
+      "registered_model_tags": {
+        "project": "README Quality Analyzer (AI Assistant for Technical Documentation)",
+        "model_family": "Model A (final)",
+        "final_model": "true",
+        "deployment_status": "candidate",
+        "production_approved": "false",
+        "retrained": "false",
+        "good_threshold": "61.0",
+        "borderline_band": "56-66",
+        "target": "readme_quality_score (dataset's rule-based score, not human judgement)",
+        "risk_assessment": "phase2/reports/model_risk_assessment.md",
+        "task": "classification"
+      },
+      "version_tags": {
+        "project": "README Quality Analyzer (AI Assistant for Technical Documentation)",
+        "model_family": "Model A (final)",
+        "final_model": "true",
+        "deployment_status": "candidate",
+        "production_approved": "false",
+        "retrained": "false",
+        "good_threshold": "61.0",
+        "borderline_band": "56-66",
+        "target": "readme_quality_score (dataset's rule-based score, not human judgement)",
+        "risk_assessment": "phase2/reports/model_risk_assessment.md",
+        "task": "classification",
+        "model_file": "models/classifier.joblib",
+        "model_file_md5": "0ff78e3ea9928895511f822d7563f6f7",
+        "source_run_id": "eef76c92c67542fdb910fe2a1392d47f",
+        "registration_run_id": "960dbb18ac7e4b528082e635970d5098",
+        "validation_status": "phase2-risk-assessed",
+        "phase1_val_accuracy": "0.8993",
+        "phase1_val_precision_macro": "0.8986",
+        "phase1_val_recall_macro": "0.8947",
+        "phase1_val_f1_macro": "0.8964",
+        "phase1_test_accuracy": "0.9007",
+        "phase1_test_precision_macro": "0.9012",
+        "phase1_test_recall_macro": "0.8998",
+        "phase1_test_f1_macro": "0.9003"
+      },
+      "version_description": "Model A classifier: TF-IDF (1-2 grams, 20k features) + README structure features + Logistic Regression (C=1, class_weight=balanced). Predicts good (score >= 61) vs bad. Phase 1 test macro-F1 0.9003 (141 READMEs), validation macro-F1 0.8964. Logged unchanged from models/classifier.joblib (MD5 0ff78e3ea9928895511f822d7563f6f7), no retraining. Original training run: eef76c92c67542fdb910fe2a1392d47f. Registration run: 960dbb18ac7e4b528082e635970d5098. Status: candidate for deployment, NOT production-approved. Predicts the dataset's rule-based readme_quality_score, which follows README length and structure. It is NOT validated against human judgement. Padding can inflate the score; short well-written and non-English READMEs score low. See phase2/reports/model_risk_assessment.md (risks R1-R10).",
+      "source_run_id": "960dbb18ac7e4b528082e635970d5098"
+    },
+    "readme-quality-regressor": {
+      "final_version": 1,
+      "load_uri": "models:/readme-quality-regressor@candidate",
+      "all_versions": [
+        1
+      ],
+      "registered_model_tags": {
+        "project": "README Quality Analyzer (AI Assistant for Technical Documentation)",
+        "model_family": "Model A (final)",
+        "final_model": "true",
+        "deployment_status": "candidate",
+        "production_approved": "false",
+        "retrained": "false",
+        "good_threshold": "61.0",
+        "borderline_band": "56-66",
+        "target": "readme_quality_score (dataset's rule-based score, not human judgement)",
+        "risk_assessment": "phase2/reports/model_risk_assessment.md",
+        "task": "regression"
+      },
+      "version_tags": {
+        "project": "README Quality Analyzer (AI Assistant for Technical Documentation)",
+        "model_family": "Model A (final)",
+        "final_model": "true",
+        "deployment_status": "candidate",
+        "production_approved": "false",
+        "retrained": "false",
+        "good_threshold": "61.0",
+        "borderline_band": "56-66",
+        "target": "readme_quality_score (dataset's rule-based score, not human judgement)",
+        "risk_assessment": "phase2/reports/model_risk_assessment.md",
+        "task": "regression",
+        "model_file": "models/regressor.joblib",
+        "model_file_md5": "ef8e8df8553f44b4e7ab5bdcb7c34b7d",
+        "source_run_id": "d30c10533be14d4f9e8880598f152d8a",
+        "registration_run_id": "960dbb18ac7e4b528082e635970d5098",
+        "validation_status": "phase2-risk-assessed",
+        "phase1_val_mae": "3.2959",
+        "phase1_val_rmse": "4.3166",
+        "phase1_val_r2": "0.9572",
+        "phase1_test_mae": "4.1762",
+        "phase1_test_rmse": "5.8087",
+        "phase1_test_r2": "0.9399"
+      },
+      "version_description": "Model A regressor: TF-IDF (1-2 grams, 20k features) + README structure features + LightGBM (7 leaves, lr 0.05, 300 trees). Predicts the 0-100 quality score (clip to 0-100). Phase 1 test MAE 4.1762, RMSE 5.8087, R2 0.9399 (141 READMEs). Logged unchanged from models/regressor.joblib (MD5 ef8e8df8553f44b4e7ab5bdcb7c34b7d), no retraining. Original training run: d30c10533be14d4f9e8880598f152d8a. Registration run: 960dbb18ac7e4b528082e635970d5098. Status: candidate for deployment, NOT production-approved. Predicts the dataset's rule-based readme_quality_score, which follows README length and structure. It is NOT validated against human judgement. Padding can inflate the score; short well-written and non-English READMEs score low. See phase2/reports/model_risk_assessment.md (risks R1-R10).",
+      "source_run_id": "960dbb18ac7e4b528082e635970d5098"
+    }
+  }
+}

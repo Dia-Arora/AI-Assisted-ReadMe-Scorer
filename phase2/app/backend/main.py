@@ -1,0 +1,197 @@
+"""README Quality Analyzer API (Phase 2).
+
+Run from the project root (venv active):
+    uvicorn main:app --app-dir phase2/app/backend --port 8000
+Swagger UI: http://127.0.0.1:8000/docs   Frontend: http://127.0.0.1:8000/ui/
+
+Every prediction goes through phase2/src/safe_predict.py (see service.py).
+"""
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import List, Optional
+
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from service import (BORDERLINE_HIGH, BORDERLINE_LOW, DISCLAIMER, MAX_CHARS, THRESHOLD,
+                     InputRejected, ModelService)
+
+VERSION = "1.0.0"
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+ALLOWED_EXTENSIONS = (".md", ".markdown", ".txt", ".rst")
+MAX_UPLOAD_BYTES = 4 * MAX_CHARS          # 1M characters can take up to 4 bytes each in UTF-8
+MAX_BODY_BYTES = 6 * MAX_CHARS            # JSON escaping can grow the text; hard stop above this
+
+service = ModelService()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    service.load()                         # fail fast if models are missing or changed
+    yield
+
+
+app = FastAPI(
+    title="README Quality Analyzer API",
+    version=VERSION,
+    description=(
+        "Predicts a README's quality score (0-100) and a Good/Bad label with the final "
+        "Phase 1 Model A (TF-IDF + README structure features; Logistic Regression "
+        "classifier and LightGBM regressor). Inputs are validated by the Phase 2 wrapper "
+        "`safe_predict.py`.\n\n**Limitation:** " + DISCLAIMER),
+    lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+# ---------------------------------------------------------------- schemas
+class PredictRequest(BaseModel):
+    text: str = Field(..., description="Full README content (Markdown or plain text)",
+                      examples=["# my-tool\n\nA CLI that does X.\n\n## Installation\n\n"
+                                "pip install my-tool\n\n## Usage\n\nmy-tool --help\n"])
+
+
+class Warning_(BaseModel):
+    code: str
+    message: str
+
+
+class ClassifierOut(BaseModel):
+    label: str = Field(..., description="'good' or 'bad' from the Logistic Regression classifier")
+    probability_good: float = Field(..., description="Classifier probability of 'good'")
+
+
+class RegressorOut(BaseModel):
+    score: float = Field(..., description="LightGBM regressor score, clipped to 0-100")
+    label_at_threshold: str = Field(..., description="'good' if score >= 61, else 'bad'")
+
+
+class PredictResponse(BaseModel):
+    status: str = Field(..., description="'good', 'bad' or 'borderline' (score 56-66)")
+    score: float
+    threshold: float
+    borderline_band: List[float]
+    classifier: ClassifierOut
+    regressor: RegressorOut
+    models_agree: bool
+    disagreement: Optional[str] = None
+    warnings: List[Warning_]
+    input_stats: dict
+    disclaimer: str
+    model: dict
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
+
+
+ERRORS = {400: {"model": ErrorResponse}, 413: {"model": ErrorResponse},
+          415: {"model": ErrorResponse}, 422: {"model": ErrorResponse}}
+
+
+def error(status, code, message):
+    return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
+
+
+# ---------------------------------------------------------------- error handling
+@app.middleware("http")
+async def limit_body_size(request: Request, call_next):
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return error(413, "payload_too_large",
+                     f"Request body is {int(length):,} bytes; the limit is {MAX_BODY_BYTES:,}.")
+    return await call_next(request)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request, exc):
+    parts = []
+    for e in exc.errors():
+        loc = ".".join(str(x) for x in e.get("loc", []) if x != "body") or "body"
+        parts.append(f"{loc}: {e.get('msg')}")
+    return error(422, "invalid_request",
+                 "Invalid request. Send JSON like {\"text\": \"# My README ...\"}. "
+                 + "; ".join(parts))
+
+
+@app.exception_handler(InputRejected)
+async def rejected_handler(request, exc):
+    if exc.too_large:
+        return error(413, "input_too_large", exc.reason)
+    return error(422, "invalid_input", exc.reason)
+
+
+@app.exception_handler(Exception)
+async def unexpected_handler(request, exc):
+    return error(500, "internal_error", "Prediction failed unexpectedly. Please try again.")
+
+
+# ---------------------------------------------------------------- endpoints
+@app.get("/", summary="Basic application information")
+def root():
+    return {
+        "name": "README Quality Analyzer API",
+        "version": VERSION,
+        "model": "Model A (final): TF-IDF + README structure features; "
+                 "Logistic Regression classifier + LightGBM regressor",
+        "deployment_status": "candidate (not production-approved)",
+        "threshold": THRESHOLD,
+        "borderline_band": [BORDERLINE_LOW, BORDERLINE_HIGH],
+        "max_characters": MAX_CHARS,
+        "endpoints": {"GET /health": "health check", "POST /predict": "JSON {text}",
+                      "POST /predict/file": "multipart upload of a README file",
+                      "GET /docs": "Swagger UI", "GET /ui/": "web frontend"},
+        "disclaimer": DISCLAIMER,
+    }
+
+
+@app.get("/health", summary="Health check")
+def health():
+    return {"status": "ok" if getattr(service, "loaded", False) else "loading",
+            "models_loaded": getattr(service, "loaded", False), "model": service.info}
+
+
+@app.post("/predict", response_model=PredictResponse, responses=ERRORS,
+          summary="Predict from README text")
+def predict(req: PredictRequest):
+    return service.predict(req.text)
+
+
+@app.post("/predict/file", response_model=PredictResponse, responses=ERRORS,
+          summary="Predict from an uploaded README file (.md, .markdown, .txt, .rst)")
+def predict_file(file: UploadFile = File(..., description="README file, UTF-8")):
+    name = file.filename or ""
+    if not name.lower().endswith(ALLOWED_EXTENSIONS):
+        return error(415, "unsupported_file_type",
+                     f"'{name}' is not a README text file. Allowed: "
+                     + ", ".join(ALLOWED_EXTENSIONS))
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        return error(413, "input_too_large",
+                     f"File is larger than {MAX_UPLOAD_BYTES:,} bytes.")
+    if not data:
+        return error(422, "invalid_input", "The uploaded file is empty.")
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]                     # strip UTF-8 BOM
+    return service.predict(data)            # bytes are decoded/validated by safe_predict
+
+
+@app.get("/ui", include_in_schema=False)
+def ui_redirect():
+    return RedirectResponse("/ui/")
+
+
+if FRONTEND_DIR.exists():
+    app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="ui")

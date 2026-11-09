@@ -1,0 +1,5 @@
+# Regression check after adding phase2/app (2026-11-09 23:07)
+pytest phase2/app/backend/tests : 49 passed
+pytest phase2/tests             : 110 passed, 6 xfailed (strict xfail = known Model A problems, unchanged)
+pytest (Phase 1, tests/)        : 204 passed
+Model files vs phase2/model_checksums.json (= dvc.lock): unchanged

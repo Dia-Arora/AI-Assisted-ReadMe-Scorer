@@ -1,0 +1,32 @@
+{
+  "n_texts": 145,
+  "models": {
+    "readme-quality-classifier": {
+      "load_uri": "models:/readme-quality-classifier@candidate",
+      "version": 1,
+      "loaded": true,
+      "identical_to_saved_file": true,
+      "final_model": "true",
+      "deployment_status": "candidate",
+      "production_approved": "false",
+      "model_file_md5": "0ff78e3ea9928895511f822d7563f6f7",
+      "all_versions": [
+        1
+      ]
+    },
+    "readme-quality-regressor": {
+      "load_uri": "models:/readme-quality-regressor@candidate",
+      "version": 1,
+      "loaded": true,
+      "identical_to_saved_file": true,
+      "final_model": "true",
+      "deployment_status": "candidate",
+      "production_approved": "false",
+      "model_file_md5": "ef8e8df8553f44b4e7ab5bdcb7c34b7d",
+      "all_versions": [
+        1
+      ]
+    }
+  },
+  "all_checks_passed": true
+}

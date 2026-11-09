@@ -1,0 +1,10 @@
+{
+  "request": "multipart file 'README.md' (0 bytes)",
+  "http_status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "The uploaded file is empty."
+    }
+  }
+}

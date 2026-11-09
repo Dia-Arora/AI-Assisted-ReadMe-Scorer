@@ -1,0 +1,7 @@
+# python phase2/app/registry/verify_registry.py
+Which Model A version is final?
+  readme-quality-classifier: version 1 (alias 'candidate', final_model=true, status=candidate, production_approved=false)
+     loads: True, identical to saved file on 145 READMEs: True
+  readme-quality-regressor: version 1 (alias 'candidate', final_model=true, status=candidate, production_approved=false)
+     loads: True, identical to saved file on 145 READMEs: True
+ALL CHECKS PASSED

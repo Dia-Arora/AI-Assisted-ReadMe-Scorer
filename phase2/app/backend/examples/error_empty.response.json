@@ -1,0 +1,9 @@
+{
+  "http_status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "empty README (no visible text)"
+    }
+  }
+}

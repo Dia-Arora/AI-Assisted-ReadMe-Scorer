@@ -1,0 +1,10 @@
+{
+  "request": "multipart file 'logo.png' (6 bytes)",
+  "http_status": 415,
+  "body": {
+    "error": {
+      "code": "unsupported_file_type",
+      "message": "'logo.png' is not a README text file. Allowed: .md, .markdown, .txt, .rst"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "http_status": 200,
+  "body": {
+    "name": "README Quality Analyzer API",
+    "version": "1.0.0",
+    "model": "Model A (final): TF-IDF + README structure features; Logistic Regression classifier + LightGBM regressor",
+    "deployment_status": "candidate (not production-approved)",
+    "threshold": 61.0,
+    "borderline_band": [
+      56.0,
+      66.0
+    ],
+    "max_characters": 1000000,
+    "endpoints": {
+      "GET /health": "health check",
+      "POST /predict": "JSON {text}",
+      "POST /predict/file": "multipart upload of a README file",
+      "GET /docs": "Swagger UI",
+      "GET /ui/": "web frontend"
+    },
+    "disclaimer": "The score predicts this dataset's rule-based README quality score, which mostly follows README length and structure. It has not been validated against human judgement of documentation quality. Padding can raise it; short but clear READMEs and non-English READMEs can score low. Treat it as a hint, not a verdict. The 61 threshold is provisional."
+  }
+}
