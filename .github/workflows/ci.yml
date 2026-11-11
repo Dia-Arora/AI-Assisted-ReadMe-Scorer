@@ -62,7 +62,7 @@ jobs:
           pip install -r requirements.txt -r phase2/app/requirements.txt $MODEL_PINS
           pip list | grep -i -E "^(scikit-learn|lightgbm|mlflow|fastapi|pandas|numpy) "
 
-      - name: Pull Model A and processed data from DVC (only if a shared remote is configured)
+      - name: Pull data and models from DVC (only if a shared remote is configured)
         if: env.HAS_DVC_REMOTE == 'true'
         env:
           DVC_REMOTE_URL: ${{ secrets.DVC_REMOTE_URL }}
@@ -75,8 +75,8 @@ jobs:
             dvc remote modify --local ci user "$DVC_REMOTE_USER"
             dvc remote modify --local ci password "$DVC_REMOTE_PASSWORD"
           fi
-          dvc pull models/classifier.joblib models/regressor.joblib \
-                   data/processed/train.csv data/processed/val.csv data/processed/test.csv
+          # everything DVC tracks (~72 MB): some Phase 1 tests also read data/raw
+          dvc pull
 
       - name: Check model files are unchanged (if present)
         run: |
@@ -123,9 +123,11 @@ jobs:
               t, f, e, sk = (int(s.get(k, 0)) for k in ("tests", "failures", "errors", "skipped"))
               print(f"| {name} | {t - f - e - sk} | {f} | {e} | {sk} |")
           if os.environ.get("HAS_DVC_REMOTE") != "true":
-              print("\n> Model A files and data/processed are not available in CI (no shared DVC "
-                    "remote configured), so tests that need them were **skipped**. Add the "
-                    "`DVC_REMOTE_URL` secret to run them.")
+              print("\n> Model A files and data are not available in CI (DVC secrets not set), "
+                    "so tests that need them were **skipped**. Add the `DVC_REMOTE_URL` secret to run them.")
+          else:
+              print("\n> Data and models pulled from DVC. The one API registry test is skipped "
+                    "because mlflow.db is local only (not in git or DVC).")
           EOF
 
       - name: Upload test reports
@@ -194,7 +196,9 @@ jobs:
           curl -sf -X POST http://127.0.0.1:8000/predict -H 'content-type: application/json' \
                -d '{"text": "# demo\n\n## Install\n\npip install demo\n"}'
           curl -sf -o /dev/null http://127.0.0.1:8000/ui/
-          docker exec app python phase2/deploy/check_container.py
+          # CI has no mlflow.db (not in git or DVC), so the bundle has no registry copy:
+          # check the model files only (the registry is tested locally by docker_smoke_test.sh)
+          docker exec -e MLFLOW_TRACKING_URI= app python phase2/deploy/check_container.py
 
       - name: Container logs
         if: failure() && env.HAS_DVC_REMOTE == 'true'

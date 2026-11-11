@@ -23,3 +23,17 @@ Date: 2026-11-09   Python 3.12.14, macOS
 
 3. Workflow file .github/workflows/ci.yml parsed as valid YAML (jobs: tests, docker).
    The Docker job (docker build + smoke test) could not run locally: Docker not installed.
+
+4. 2026-11-11, after the shared DagsHub remote was added (first GitHub run failed):
+   - Tests job: CI pulled only models + data/processed, but 2 Phase 1 tests and 5 Phase 2 tests
+     also read data/raw/repositories.csv -> 2 failed / 5 errors. Reproduced locally in a clean
+     copy with the same 5 files. Fix: CI now runs a full `dvc pull` (all 18 files, ~72 MB).
+     Clean copy + full dvc pull from DagsHub:
+       Phase 1: 204 passed
+       Phase 2: 110 passed, 6 xfailed
+       API:     48 passed, 1 skipped (registry test: mlflow.db is local only, not in git/DVC)
+   - Docker job: container started and answered /health, /predict, /ui/ with the model files,
+     but check_container.py tried the registry copy, which CI's files-only bundle does not
+     have. Fix: it now skips the registry when the registry database does not exist, and CI
+     runs it with MLFLOW_TRACKING_URI unset. Registry loading is still checked locally by
+     docker_smoke_test.sh.

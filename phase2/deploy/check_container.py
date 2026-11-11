@@ -44,6 +44,10 @@ def main():
     import mlflow
     import mlflow.sklearn
     from mlflow import MlflowClient
+    db = report["tracking_uri"] or ""
+    if db.startswith("sqlite:///") and not Path(db[len("sqlite:///"):]).exists():
+        report["tracking_uri"] = None                   # files-only bundle (e.g. CI)
+        report["registry"] = f"skipped (no registry database at {db})"
     if report["tracking_uri"]:
         mlflow.set_tracking_uri(report["tracking_uri"])
         client = MlflowClient()
@@ -60,7 +64,7 @@ def main():
                 "deployment_status": mv.tags.get("deployment_status"),
                 "production_approved": mv.tags.get("production_approved")}
             ok &= bool(same)
-    else:
+    elif "registry" not in report:
         report["registry"] = "skipped (MLFLOW_TRACKING_URI not set)"
 
     # one prediction through the service exactly as the API does it
