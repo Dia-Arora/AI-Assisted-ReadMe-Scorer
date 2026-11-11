@@ -1,5 +1,8 @@
 [core]
-    remote = localremote
+    remote = dagshub
     autostage = true
 ['remote "localremote"']
     url = /Users/diaa/dvc-storage/mlops
+['remote "dagshub"']
+    url = https://dagshub.com/Dia-Arora/AI-Assisted-ReadMe-Scorer.dvc
+    auth = basic
