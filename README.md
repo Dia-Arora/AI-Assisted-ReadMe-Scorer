@@ -5,6 +5,12 @@ documentation quality. This phase covers the data and the experiments: cleaning,
 feature engineering, baseline models, Git, DVC and MLflow.
 (The API, frontend, Docker and monitoring are planned for later phases.)
 
+> **New teammate? Start here.** Phase 2 (risk assessment, MLflow registry, FastAPI API,
+> frontend, Docker, CI) is now done; see [`phase2/app/README.md`](phase2/app/README.md).
+> Setup steps for a fresh Mac or Windows computer: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).
+> How the whole project works: [`TEAMMATE_HANDOVER.md`](TEAMMATE_HANDOVER.md).
+> Data and models are on DagsHub (DVC remote `dagshub`); you need your own DagsHub access.
+
 > **Important limitation.** The target is the dataset's `readme_quality_score`. It looks
 > rule-generated: it is strongly tied to README length and structure (Spearman ρ ≈ 0.77–0.80
 > with lines, headings, words and code blocks). Our models learn to **reproduce this score**.
@@ -683,14 +689,19 @@ adds a new set of runs; it does not overwrite the old ones.
   its cache and in a remote. Git only stores their hashes (`data/raw.dvc`, `dvc.lock`).
   Checking out an old Git commit and running `dvc checkout` restores the exact data and
   models that went with it.
-- The remote is a **local folder**: `~/dvc-storage/mlops` (no cloud account needed).
+- The default remote is **DagsHub** (`dagshub` =
+  https://dagshub.com/Dia-Arora/AI-Assisted-ReadMe-Scorer.dvc, private). A second remote,
+  `localremote` (`~/dvc-storage/mlops`), is a backup on the original developer's Mac only.
 
-Get the data on a fresh clone:
+Get the data on a fresh clone (you need DagsHub access; full steps in `TEAMMATE_SETUP.md`):
 
 ```bash
+dvc remote modify dagshub --local user <your-dagshub-username>
+dvc remote modify dagshub --local password <your-dagshub-token>   # saved in the git-ignored .dvc/config.local
 dvc pull           # downloads data/raw, data/processed and models from the remote
-dvc repro          # or rebuild everything else from data/raw
 ```
+
+Do not run `dvc repro` on a fresh clone unless you mean to: it can retrain models.
 
 To use cloud storage later: `dvc remote add -d myremote s3://bucket/path` (or `gdrive://…`),
 then `dvc push`.
