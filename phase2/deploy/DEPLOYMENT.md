@@ -19,16 +19,20 @@ the earlier macOS run without Docker used more (`results/container_simulation_te
 
 ## 2. Platform comparison
 
-| | **Hugging Face Spaces (Docker)** | **Google Cloud Run** | **Render** |
-|---|---|---|---|
-| Free tier | Yes: CPU Basic, 2 vCPU, 16 GB RAM | Yes: 180k vCPU-s, 360k GiB-s, 2M requests per month | Free plan: 512 MB RAM, 0.1 CPU |
-| Fits this app for free? | **Yes, easily** | Yes (set 1 GiB memory) | **Barely**: ~295 MB fits in 512 MB, but 0.1 CPU makes start-up and first requests slow; little headroom for large READMEs |
-| Sleeps when idle | After ~48 h without visits (wakes on next visit, ~1 min) | Scales to zero after each request burst; cold start ~10–20 s | After 15 min (wakes in ~1 min) |
-| Paid option | Upgraded hardware from about $0.03/h | Pay per use beyond free tier | Starter $7/month (512 MB, 0.5 CPU: enough), Standard $25/month (2 GB) |
-| Needs a credit card | No | **Yes** (billing account, even for free use) | No for free, yes for paid |
-| Public URL | `https://<user>-<space>.hf.space` | `https://<service>-<hash>.<region>.run.app` | `https://<service>.onrender.com` |
-| How the image gets there | Upload the Space folder; HF builds the Dockerfile | Push image to Google Artifact Registry (private) | Push image to a registry (e.g. GHCR), Render pulls it |
-| Are the model files public? | **Yes if the Space is public**: anyone can download its files (models, `train.csv`, registry copy) | No (image stays private) | No if the image is private |
+| | **Render (free)** | **Google Cloud Run** | **Azure Container Apps** | **Hugging Face Spaces (Docker)** |
+|---|---|---|---|---|
+| Free tier | 512 MB RAM, 0.1 CPU, 750 h/month | 180k vCPU-s, 360k GiB-s, 2M requests per month | monthly free grant (similar size to Cloud Run); Azure for Students gives credit without a card | **No longer free**: Docker Spaces need PRO ($9/month) since mid-2026 |
+| Fits this app? | Yes: ~295 MB of 512 MB; slow start (0.1 CPU) | Yes (set 1 GiB memory) | Yes (0.5 vCPU / 1 GiB) | Yes (16 GB) |
+| Sleeps when idle | After 15 min (wakes in ~1 min) | Scales to zero; cold start ~10–20 s | Scales to zero; cold start ~10–20 s | After ~48 h |
+| Needs a credit card | **No** | **Yes** | Yes, except Azure for Students | Yes (PRO) |
+| Public URL | `https://<service>.onrender.com` | `https://<service>-<hash>.<region>.run.app` | `https://<app>.<hash>.<region>.azurecontainerapps.io` | `https://<user>-<space>.hf.space` |
+| How the image gets there | Push to a registry (e.g. GHCR), Render pulls it | Push to Google Artifact Registry (private) | Push to a registry (GHCR or Azure) | Upload the Space folder |
+| Model files public? | No if the image is private (needs a registry credential in Render) | No | No | Yes if the Space is public |
+
+Also looked at: **Koyeb** (has a small free instance with no card at the time of writing;
+check its current limits), **Oracle Cloud Always Free** (an ARM VM, 2 OCPU / 12 GB since
+June 2026; card needed and you run Docker yourself), **Railway** (only a one-off trial
+credit), **Fly.io** (no free allowance for new accounts).
 
 Notes: Render's own Docker build cannot be used directly from GitHub, because the models,
 data and registry copy are not in git (they live in DVC and the git-ignored `mlflow.db`). Every
@@ -37,18 +41,14 @@ pages in November 2026 and can change.
 
 ## 3. Recommendation
 
-**Hugging Face Spaces (Docker, free CPU Basic)** for the course project: free, no credit card,
-16 GB RAM (no memory risk), the existing `Dockerfile` works unchanged (the Space runs it as
-user 1000, which the image already uses), and it gives a public HTTPS URL.
+**Render, free plan**: free, no credit card, the app fits in 512 MB (~295 MB measured in
+Docker), the existing image runs unchanged and it gives a public HTTPS URL. Downsides: it
+sleeps after 15 minutes (first visit then takes ~1 minute) and 0.1 CPU is slow. For a demo or
+course submission that is acceptable; Render Starter ($7/month) removes both.
 
-The one thing to decide: a **public Space also publishes its files**, including the Model A
-files, `train.csv` (README texts from the Kaggle dataset) and the registry copy (it contains
-Phase 1 run metadata such as the MLflow user name and file paths). If that is not acceptable,
-use **Google Cloud Run** instead (image stays private; free tier covers light use; needs a
-billing account).
-
-Render works on the free plan only with slow start-ups (0.1 CPU); its Starter plan
-($7/month, 512 MB) is enough for this app.
+If a credit card is available, **Google Cloud Run** is faster and still free for light use.
+Hugging Face Spaces was the first recommendation (2026-11-09) but Docker Spaces now need a
+paid PRO account, so it is no longer a free option; `huggingface/` is kept in case PRO is used.
 
 ## 4. MLflow registry after deployment
 
@@ -88,7 +88,7 @@ python phase2/deploy/build_bundle.py
 sh phase2/deploy/docker_smoke_test.sh        # must print ALL DOCKER CHECKS PASSED
 ```
 
-### Option A: Hugging Face Spaces (recommended)
+### Option A: Hugging Face Spaces (needs PRO, $9/month)
 
 1. Create a free account at https://huggingface.co and an access token with *write*
    permission (Settings → Access Tokens). Keep the token private.
@@ -124,7 +124,7 @@ gcloud run deploy readme-quality-analyzer \
 The command prints the public URL. `--max-instances 2` caps the cost.
 `--platform linux/amd64` matters because the Mac builds ARM images by default.
 
-### Option C: Render
+### Option C: Render (recommended, free plan)
 
 ```bash
 docker build --platform linux/amd64 -t ghcr.io/<github-user>/readme-quality-analyzer:1.0.0 .
@@ -133,7 +133,7 @@ docker push ghcr.io/<github-user>/readme-quality-analyzer:1.0.0
 ```
 
 Then in Render: *New → Web Service → Existing image* → the image URL above, plan
-Starter (or Free, with slow start-ups), health check path `/health`. The same
+Free (or Starter for no sleeping), health check path `/health`. The same
 settings are in `phase2/deploy/render/render.yaml` as a Blueprint.
 
 ## 7. After deploying

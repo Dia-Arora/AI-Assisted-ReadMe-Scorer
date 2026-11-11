@@ -18,7 +18,7 @@ services:
       #     name: ghcr-readonly
     # Measured in Docker: ~295 MB (registry) / ~187 MB (files). starter (512 MB, 0.5 CPU)
     # is enough; free (512 MB, 0.1 CPU) works but starts slowly.
-    plan: starter
+    plan: free   # starter ($7/month) avoids sleeping and slow start-ups
     region: frankfurt
     healthCheckPath: /health
     envVars:
