@@ -25,8 +25,9 @@ No secrets are in the image. `.dockerignore` is an allow-list, so `.env`, `kaggl
 
 ## Commands
 
-Install **Docker Desktop for Mac** first (https://www.docker.com/products/docker-desktop/,
-choose Apple Silicon) and start it. Then, from the project root:
+Docker Desktop 4.99 is installed (2026-11-11) and must be running (whale icon in the menu
+bar). It put the `docker` command in `~/.docker/bin` and added that to `~/.zprofile`, so open
+a **new** terminal window the first time. Then, from the project root:
 
 ```bash
 source .venv/bin/activate

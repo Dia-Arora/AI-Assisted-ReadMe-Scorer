@@ -5,13 +5,14 @@ image or creates a service needs the project owner's approval first.
 
 ## 1. What the app needs from a host
 
-Measured locally (see `results/container_simulation_test.txt`):
+Measured in the real Docker container on 2026-11-11 (`results/docker_build_test.txt`);
+the earlier macOS run without Docker used more (`results/container_simulation_test.txt`):
 
 | need | value |
 |---|---|
-| memory | ~470 MB with `MODEL_SOURCE=registry` (MLflow is imported), ~300 MB with `files` |
+| memory | ~295 MB with `MODEL_SOURCE=registry` (MLflow is imported), ~187 MB with `files` (on macOS without Docker: 466 / 292 MB) |
 | CPU | light; one prediction takes well under a second; start-up 6–12 s on a laptop |
-| disk | image ≈ 1 GB (Python libraries) + 58 MB bundle |
+| disk | image 1.45 GB (Python libraries + 58 MB bundle) |
 | storage that survives restarts | **none** (the app only reads its files) |
 | secrets | **none** today (no API keys, no database password) |
 | public URL | HTTPS, any port mapping |
@@ -21,9 +22,9 @@ Measured locally (see `results/container_simulation_test.txt`):
 | | **Hugging Face Spaces (Docker)** | **Google Cloud Run** | **Render** |
 |---|---|---|---|
 | Free tier | Yes: CPU Basic, 2 vCPU, 16 GB RAM | Yes: 180k vCPU-s, 360k GiB-s, 2M requests per month | Free plan: 512 MB RAM, 0.1 CPU |
-| Fits this app for free? | **Yes, easily** | Yes (set 1 GiB memory) | **No**: 470 MB is too close to 512 MB, and 0.1 CPU is very slow to start |
+| Fits this app for free? | **Yes, easily** | Yes (set 1 GiB memory) | **Barely**: ~295 MB fits in 512 MB, but 0.1 CPU makes start-up and first requests slow; little headroom for large READMEs |
 | Sleeps when idle | After ~48 h without visits (wakes on next visit, ~1 min) | Scales to zero after each request burst; cold start ~10–20 s | After 15 min (wakes in ~1 min) |
-| Paid option | Upgraded hardware from about $0.03/h | Pay per use beyond free tier | Starter $7/month (512 MB: only with `MODEL_SOURCE=files`), Standard $25/month (2 GB) |
+| Paid option | Upgraded hardware from about $0.03/h | Pay per use beyond free tier | Starter $7/month (512 MB, 0.5 CPU: enough), Standard $25/month (2 GB) |
 | Needs a credit card | No | **Yes** (billing account, even for free use) | No for free, yes for paid |
 | Public URL | `https://<user>-<space>.hf.space` | `https://<service>-<hash>.<region>.run.app` | `https://<service>.onrender.com` |
 | How the image gets there | Upload the Space folder; HF builds the Dockerfile | Push image to Google Artifact Registry (private) | Push image to a registry (e.g. GHCR), Render pulls it |
@@ -46,8 +47,8 @@ Phase 1 run metadata such as the MLflow user name and file paths). If that is no
 use **Google Cloud Run** instead (image stays private; free tier covers light use; needs a
 billing account).
 
-Render is a good platform but only on a paid plan for this app (Standard $25/month, or
-Starter $7/month with `MODEL_SOURCE=files`).
+Render works on the free plan only with slow start-ups (0.1 CPU); its Starter plan
+($7/month, 512 MB) is enough for this app.
 
 ## 4. MLflow registry after deployment
 
@@ -67,7 +68,7 @@ models again on that server, so it needs your approval.
 
 | variable | value for deployment | secret? |
 |---|---|---|
-| `MODEL_SOURCE` | `registry` (or `files` on a 512 MB plan) | no |
+| `MODEL_SOURCE` | `registry` (`files` uses ~100 MB less memory) | no |
 | `PORT` | `8000` (Cloud Run and Render can set it themselves) | no |
 | `MLFLOW_TRACKING_URI` | keep the image default, unless a remote MLflow server is used | no |
 | `MLFLOW_TRACKING_USERNAME` / `MLFLOW_TRACKING_PASSWORD` | only for a remote MLflow server | **yes** |
@@ -123,7 +124,7 @@ gcloud run deploy readme-quality-analyzer \
 The command prints the public URL. `--max-instances 2` caps the cost.
 `--platform linux/amd64` matters because the Mac builds ARM images by default.
 
-### Option C: Render (paid plan)
+### Option C: Render
 
 ```bash
 docker build --platform linux/amd64 -t ghcr.io/<github-user>/readme-quality-analyzer:1.0.0 .
@@ -132,7 +133,7 @@ docker push ghcr.io/<github-user>/readme-quality-analyzer:1.0.0
 ```
 
 Then in Render: *New → Web Service → Existing image* → the image URL above, plan
-Standard (or Starter with `MODEL_SOURCE=files`), health check path `/health`. The same
+Starter (or Free, with slow start-ups), health check path `/health`. The same
 settings are in `phase2/deploy/render/render.yaml` as a Blueprint.
 
 ## 7. After deploying
