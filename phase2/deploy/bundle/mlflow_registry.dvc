@@ -1,0 +1,6 @@
+outs:
+- md5: 40be14fecf4e3beae6e19b5630dcda84.dir
+  size: 46860967
+  nfiles: 15
+  hash: md5
+  path: mlflow_registry

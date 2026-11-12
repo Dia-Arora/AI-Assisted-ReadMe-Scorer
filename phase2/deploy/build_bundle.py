@@ -39,7 +39,7 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BUNDLE = HERE / "bundle"
-KEEP = {".gitignore", "README.md"}            # tracked placeholder files inside bundle/
+KEEP = {".gitignore", "README.md", "mlflow_registry.dvc"}  # tracked files inside bundle/
 
 REGISTRY_NAMES = ("readme-quality-classifier", "readme-quality-regressor")
 ALIAS = "candidate"

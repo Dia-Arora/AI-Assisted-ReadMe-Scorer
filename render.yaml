@@ -1,0 +1,22 @@
+# Render Blueprint: README Quality Analyzer (FastAPI API + React UI + Model A).
+# Render builds phase2/deploy/render/Dockerfile from this GitHub repo; the models come
+# from the DagsHub DVC remote during the build (see that Dockerfile).
+# Setup steps: phase2/deploy/render/RENDER_STEPS.md
+services:
+  - type: web
+    name: readme-quality-analyzer
+    runtime: docker
+    plan: free            # 512 MB RAM; sleeps after 15 min idle (first visit then ~1 min)
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./phase2/deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MODEL_SOURCE
+        value: registry
+      - key: DAGSHUB_USER
+        value: Dia-Arora
+      # The DagsHub token is NOT here: add it in the Render dashboard as a Secret File
+      # named dagshub_token (Environment tab). Never commit it.

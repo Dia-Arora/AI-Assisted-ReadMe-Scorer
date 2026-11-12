@@ -1,0 +1,26 @@
+# Used instead of the root .dockerignore when building phase2/deploy/render/Dockerfile.
+# Allow-list: only what that Dockerfile copies. Render also drops Secret Files into the
+# build context root; they are excluded here (secret mounts still work).
+*
+
+!.dvc/config
+!dvc.yaml
+!dvc.lock
+!params.yaml
+!phase2/deploy/bundle/mlflow_registry.dvc
+!models/selection.json
+!src/features.py
+!phase2/model_checksums.json
+!phase2/src/p2common.py
+!phase2/src/safe_predict.py
+!phase2/src/samples.py
+!phase2/app/backend/main.py
+!phase2/app/backend/service.py
+!phase2/app/frontend/index.html
+!phase2/app/frontend/app.js
+!phase2/app/frontend/styles.css
+!phase2/deploy/requirements-docker.txt
+!phase2/deploy/check_container.py
+
+**/__pycache__
+**/.DS_Store

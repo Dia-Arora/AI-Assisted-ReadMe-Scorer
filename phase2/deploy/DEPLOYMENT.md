@@ -34,9 +34,8 @@ check its current limits), **Oracle Cloud Always Free** (an ARM VM, 2 OCPU / 12 
 June 2026; card needed and you run Docker yourself), **Railway** (only a one-off trial
 credit), **Fly.io** (no free allowance for new accounts).
 
-Notes: Render's own Docker build cannot be used directly from GitHub, because the models,
-data and registry copy are not in git (they live in DVC and the git-ignored `mlflow.db`). Every
-option therefore uses the bundle made on the Mac. Prices and limits are from the providers'
+Notes: the models, data and registry copy are not in git. Render downloads them from DagsHub
+with DVC during its build (see Option C); the other options use the bundle made on the Mac. Prices and limits are from the providers'
 pages in November 2026 and can change.
 
 ## 3. Recommendation
@@ -124,17 +123,15 @@ gcloud run deploy readme-quality-analyzer \
 The command prints the public URL. `--max-instances 2` caps the cost.
 `--platform linux/amd64` matters because the Mac builds ARM images by default.
 
-### Option C: Render (recommended, free plan)
+### Option C: Render (recommended, free plan) — set up
 
-```bash
-docker build --platform linux/amd64 -t ghcr.io/<github-user>/readme-quality-analyzer:1.0.0 .
-echo <github-token-with-write:packages> | docker login ghcr.io -u <github-user> --password-stdin
-docker push ghcr.io/<github-user>/readme-quality-analyzer:1.0.0
-```
+Render builds the image itself from GitHub using `render.yaml` (repository root) and
+`phase2/deploy/render/Dockerfile`. The models, `train.csv` and the portable registry copy are
+downloaded from the DagsHub DVC remote during the build (the registry copy is tracked as
+`phase2/deploy/bundle/mlflow_registry.dvc`), so no image has to be built or pushed from the Mac.
+The only secret is a DagsHub token, added in Render as the Secret File `dagshub_token`.
 
-Then in Render: *New → Web Service → Existing image* → the image URL above, plan
-Free (or Starter for no sleeping), health check path `/health`. The same
-settings are in `phase2/deploy/render/render.yaml` as a Blueprint.
+Click-by-click steps: [`render/RENDER_STEPS.md`](render/RENDER_STEPS.md).
 
 ## 7. After deploying
 
