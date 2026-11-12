@@ -73,6 +73,31 @@ class RegressorOut(BaseModel):
     label_at_threshold: str = Field(..., description="'good' if score >= 61, else 'bad'")
 
 
+class Suggestion(BaseModel):
+    id: str = Field(..., description="Check id, e.g. 'installation'")
+    section: str = Field(..., description="Human-readable name of the missing section")
+    priority: str = Field(..., description="'high', 'medium' or 'low'")
+    status: str = Field(..., description="'missing' or 'empty' (heading without content)")
+    why: str = Field(..., description="Why this section matters")
+    suggestion: str = Field(..., description="Practical suggestion")
+
+
+class SectionCheck(BaseModel):
+    id: str
+    label: str
+    present: bool
+    status: str = Field(..., description="'present', 'empty' or 'missing'")
+
+
+class ImprovementSuggestions(BaseModel):
+    status: str = Field(..., description="'ok', or 'empty' when there is nothing to analyse")
+    comprehensive: bool = Field(..., description="True when no high/medium suggestion is left")
+    summary: str
+    checks: List[SectionCheck]
+    missing_sections: List[str]
+    suggestions: List[Suggestion] = Field(..., description="Sorted high -> medium -> low")
+
+
 class PredictResponse(BaseModel):
     status: str = Field(..., description="'good', 'bad' or 'borderline' (score 56-66)")
     score: float
@@ -86,6 +111,9 @@ class PredictResponse(BaseModel):
     input_stats: dict
     disclaimer: str
     model: dict
+    improvement_suggestions: Optional[ImprovementSuggestions] = Field(
+        None, description="Rule-based README improvement suggestions. Added after the "
+                          "prediction; they never influence the score or the label.")
 
 
 class ErrorBody(BaseModel):

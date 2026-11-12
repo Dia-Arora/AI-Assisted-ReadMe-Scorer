@@ -74,6 +74,49 @@
       </section>`;
   }
 
+  const PRIORITY_TEXT = { high: "High", medium: "Medium", low: "Low" };
+
+  // `text in backticks` -> <code> (React escapes everything else)
+  function withCode(text) {
+    return String(text).split("`").map((part, i) => i % 2 ? html`<code key=${i}>${part}</code>` : part);
+  }
+
+  // Rule-based README checks from the API (field improvement_suggestions). They are
+  // computed by the backend after the prediction and never change the score.
+  function Suggestions({ s }) {
+    if (!s || s.status !== "ok") return null;
+    return html`
+      <section class="card improve" aria-labelledby="improve-title">
+        <h2 id="improve-title">How can you improve your README?</h2>
+        <p class=${"improve-summary" + (s.comprehensive ? " positive" : "")}>
+          ${s.comprehensive && html`<span aria-hidden="true">✓ </span>`}${s.summary}
+        </p>
+
+        <ul class="checks" aria-label="Sections found in your README">
+          ${s.checks.map(c => html`
+            <li key=${c.id} class=${"check " + c.status}>
+              <span aria-hidden="true">${c.present ? "✓" : c.status === "empty" ? "!" : "✕"}</span>
+              ${c.label}<span class="sr-only">: ${c.status}</span>
+            </li>`)}
+        </ul>
+
+        ${s.suggestions.length > 0 && html`
+          <div class="suggestions">
+            ${s.suggestions.map(x => html`
+              <article key=${x.id} class=${"suggestion " + x.priority}>
+                <div class="suggestion-head">
+                  <h3>${x.status === "empty" ? "Empty: " : "Missing: "}${x.section}</h3>
+                  <span class=${"prio " + x.priority}>${PRIORITY_TEXT[x.priority]} priority</span>
+                </div>
+                <p class="why">${x.why}</p>
+                <p class="tip">${withCode(x.suggestion)}</p>
+              </article>`)}
+          </div>`}
+        <p class="muted small">These tips come from simple checks of your README's headings and
+          content. They are separate from the quality score and do not change it.</p>
+      </section>`;
+  }
+
   function App() {
     const [text, setText] = useState("");
     const [file, setFile] = useState(null);
@@ -157,6 +200,7 @@
 
         ${error && html`<div class="alert error" role="alert">${error}</div>`}
         ${result && html`<${Result} r=${result} />`}
+        ${result && html`<${Suggestions} s=${result.improvement_suggestions} />`}
 
         <footer class="note">
           <strong>About this score.</strong> It predicts this dataset's rule-based README quality

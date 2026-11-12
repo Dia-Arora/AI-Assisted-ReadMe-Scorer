@@ -1,0 +1,26 @@
+# README improvement suggestions: verification (2026-11-13)
+
+## Test suites (branch feature/readme-suggestions)
+pytest phase2/app/backend/tests : 114 passed, 1 skipped   (49 original + 66 new; the skip is the
+                                  registry test, skipped in a checkout without mlflow.db - unchanged)
+pytest phase2/tests             : 110 passed, 6 xfailed   (same as before: known Model A problems)
+pytest tests (Phase 1)          : 204 passed
+
+## Model A unchanged
+API responses for 286 READMEs (139 val + 141 test + 6 samples) captured before and after the
+change, with the new improvement_suggestions field removed: identical (score, labels,
+probability, status, warnings, every field).
+Model files md5 (unchanged, = phase2/model_checksums.json):
+  classifier.joblib 0ff78e3ea9928895511f822d7563f6f7
+  regressor.joblib  ef8e8df8553f44b4e7ab5bdcb7c34b7d
+  selection.json    5a7f81211c4175c9e5ec30033d7700dc
+No change to models/, params.yaml, dvc.lock, MLflow registry, threshold 61 or band 56-66.
+
+## Docker
+docker build (root Dockerfile, image tag readme-quality-analyzer:suggestions): OK
+Container (MODEL_SOURCE=registry): /health models_loaded=true, check_container.py all_checks_passed,
+/predict returns improvement_suggestions, /ui/app.js contains the new section.
+Same prediction as the local API for the same input (score 5.36, P(good) 0.0001).
+
+## Analyser speed
+933 real READMEs: ~1.5 s in total. Worst-case adversarial 500k-character inputs: < 6 s.

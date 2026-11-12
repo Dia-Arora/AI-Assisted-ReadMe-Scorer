@@ -10,6 +10,7 @@
 !phase2/src/samples.py
 !phase2/app/backend/main.py
 !phase2/app/backend/service.py
+!phase2/app/improvement_suggestions.py
 !phase2/app/frontend/index.html
 !phase2/app/frontend/app.js
 !phase2/app/frontend/styles.css

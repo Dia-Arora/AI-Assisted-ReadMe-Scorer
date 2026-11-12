@@ -8,6 +8,7 @@ preprocessing stays inside the saved scikit-learn pipelines.
 ```
 phase2/app/
 ├── registry/   register_models.py, verify_registry.py, MODEL_CARD.md, registry_summary.json, registry_verification.json
+├── improvement_suggestions.py   rule-based README suggestions (no ML), see section E
 ├── backend/    main.py (FastAPI), service.py (wraps safe_predict), tests/, examples/
 ├── frontend/   index.html, app.js, styles.css (React 18, no build step), screenshots/
 └── results/    api_test_results.txt, registry_verification.txt, regression_check.txt
@@ -76,7 +77,7 @@ uvicorn main:app --app-dir phase2/app/backend --port 8000
 Tests and examples:
 
 ```bash
-pytest phase2/app/backend/tests                           # 49 tests
+pytest phase2/app/backend/tests                           # 49 original + 66 suggestion tests
 python phase2/app/backend/examples/generate_examples.py   # real request/response JSON in examples/
 ```
 
@@ -121,6 +122,33 @@ summary says so); add the `DVC_REMOTE_URL` secret (plus `DVC_REMOTE_USER` /
 Deployment (not done; needs approval): `phase2/deploy/DEPLOYMENT.md` compares Hugging Face
 Spaces, Google Cloud Run and Render, and has ready-to-use configs in
 `phase2/deploy/huggingface/` and `phase2/deploy/render/`.
+
+## E. README improvement suggestions (rule-based, not a model)
+
+`improvement_suggestions.py` checks the README's structure and the API returns the result
+as an extra, optional field `improvement_suggestions` in `POST /predict` and
+`POST /predict/file`. All other response fields are unchanged. The frontend shows it as
+**"How can you improve your README?"** below the score.
+
+- Eight checks: title, description, installation/setup, usage, features, technologies,
+  screenshots/images, license. Priorities: HIGH = installation, usage; MEDIUM = title,
+  description, features, technologies; LOW = screenshots, license.
+- Fenced code blocks are removed before headings are read, so `# comment` lines in code
+  are not headings. Headings are matched with flexible names (Installation / Setup /
+  Getting Started, Usage / How to Run / Examples, Tech Stack / Built With, ...), Markdown,
+  underlined, HTML (`<h2>`) and bold-line headings are all recognised.
+- A heading only counts if its section has content (code, list, link or a sentence);
+  a heading with nothing or "TODO" is reported as `empty`. Outside headings only strong
+  evidence counts (e.g. `pip install` in a code block, "licensed under the MIT License"),
+  never a lone keyword such as "installation" in a paragraph.
+- When nothing high/medium is missing, `comprehensive=true` and a positive message is shown.
+- It runs after the prediction on the same validated text and is never passed to the
+  models; if it ever fails, the field is `null` and the prediction is still returned.
+  The README text is not stored, and the result contains no README text.
+- Limitations: English headings only; reStructuredText code blocks (`::`) are not detected.
+
+Tests: `pytest phase2/app/backend/tests/test_improvement_suggestions.py`.
+Screenshots: `frontend/screenshots/08_*`, `09_*`, `10_*` (made with `capture_suggestions.py`).
 
 ## Verification (2026-11-09)
 

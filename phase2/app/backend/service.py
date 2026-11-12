@@ -7,7 +7,10 @@ pipelines (TF-IDF + structure features live inside those pipelines).
 What this module adds on top of safe_predict is only presentation:
   * the "borderline" status for scores 56-66 (risk report, section 4d),
   * both model outputs side by side, with an explicit agreement flag,
-  * human-readable warning messages and a disclaimer.
+  * human-readable warning messages and a disclaimer,
+  * rule-based README improvement suggestions (phase2/app/improvement_suggestions.py).
+    They are computed AFTER the prediction, from the same validated text, and are never
+    passed to the models, so they cannot change the score or the label.
 
 Model source (env var MODEL_SOURCE):
   files     (default) models/classifier.joblib + regressor.joblib, MD5-checked against
@@ -18,6 +21,7 @@ Model source (env var MODEL_SOURCE):
             to the files (phase2/app/registry/verify_registry.py).
 """
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -28,8 +32,14 @@ PROJECT_ROOT = APP_DIR.parents[1]
 if str(PHASE2_SRC) not in sys.path:
     sys.path.insert(0, str(PHASE2_SRC))
 
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
+
+import improvement_suggestions  # noqa: E402
 import p2common  # noqa: E402
 import safe_predict  # noqa: E402
+
+log = logging.getLogger(__name__)
 
 THRESHOLD = 61.0              # provisional; must equal models/selection.json (checked below)
 BORDERLINE_LOW, BORDERLINE_HIGH = 56.0, 66.0
@@ -158,4 +168,16 @@ class ModelService:
             "input_stats": {"characters": len(clean), "words": len(clean.split())},
             "disclaimer": DISCLAIMER,
             "model": self.info,
+            # extra, optional field: added after the prediction, never used by the models
+            "improvement_suggestions": suggestions_for(clean),
         }
+
+
+def suggestions_for(text):
+    """Rule-based README suggestions. A bug here must never break a prediction, so any
+    error is logged and the field is returned as null."""
+    try:
+        return improvement_suggestions.analyse_readme(text)
+    except Exception:                                   # pragma: no cover - defensive
+        log.exception("improvement_suggestions failed")
+        return None

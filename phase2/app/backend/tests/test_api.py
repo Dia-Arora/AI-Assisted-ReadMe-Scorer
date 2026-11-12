@@ -58,7 +58,9 @@ def test_predict_normal(client):
     r = client.post("/predict", json={"text": NORMAL})
     assert r.status_code == 200
     b = r.json()
-    assert set(b) == KEYS
+    # every original field is still there; the only addition is the optional
+    # improvement_suggestions field
+    assert set(b) == KEYS | {"improvement_suggestions"}
     assert 0 <= b["score"] <= 100
     assert b["classifier"]["label"] in ("good", "bad")
     assert 0 <= b["classifier"]["probability_good"] <= 1

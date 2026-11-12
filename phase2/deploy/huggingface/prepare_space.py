@@ -24,6 +24,7 @@ FILES = [
     "phase2/model_checksums.json",
     "phase2/src/p2common.py", "phase2/src/safe_predict.py", "phase2/src/samples.py",
     "phase2/app/backend/main.py", "phase2/app/backend/service.py",
+    "phase2/app/improvement_suggestions.py",
     "phase2/app/frontend/index.html", "phase2/app/frontend/app.js",
     "phase2/app/frontend/styles.css",
     "phase2/deploy/requirements-docker.txt", "phase2/deploy/check_container.py",
