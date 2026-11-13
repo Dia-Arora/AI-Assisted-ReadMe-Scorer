@@ -22,6 +22,13 @@
     let body = null;
     try { body = await res.json(); } catch (e) { /* non-JSON */ }
     if (!res.ok) {
+      if (res.status === 403 && !(body && body.error)) {
+        // Not from our API: the hosting provider's firewall (e.g. Cloudflare in front of
+        // Render) can block READMEs that contain certain shell commands or passwords.
+        throw new Error("The hosting provider's firewall blocked this request (HTTP 403). This "
+          + "can happen when a README contains certain shell commands or password examples. "
+          + "Try removing those lines, or run the app locally with Docker.");
+      }
       const msg = body && body.error ? body.error.message : `Request failed (HTTP ${res.status})`;
       throw new Error(msg);
     }

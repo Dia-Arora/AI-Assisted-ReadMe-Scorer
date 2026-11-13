@@ -9,13 +9,13 @@
 # It never retrains models, never changes model files, never pushes images and never
 # deploys. Deployment is a separate, manual step (see phase2/deploy/DEPLOYMENT.md).
 #
-# Models and data are stored with DVC, and the DVC remote is currently a folder on the
-# developer's Mac, so a clean CI checkout has NO models and NO data/processed. The tests
-# that need them are skipped (they say so). To run them in CI, set up a shared DVC remote
-# and add these repository secrets (Settings > Secrets and variables > Actions):
-#   DVC_REMOTE_URL       e.g. https://dagshub.com/<user>/<repo>.dvc  or  s3://bucket/path
-#   DVC_REMOTE_USER      (optional) user name for HTTP basic auth (DagsHub)
-#   DVC_REMOTE_PASSWORD  (optional) token/password for HTTP basic auth (DagsHub)
+# Models and data are stored with DVC on the shared DagsHub remote. CI pulls them only when
+# these repository secrets are set (Settings > Secrets and variables > Actions):
+#   DVC_REMOTE_URL       https://dagshub.com/Dia-Arora/AI-Assisted-ReadMe-Scorer.dvc
+#   DVC_REMOTE_USER      DagsHub user name (HTTP basic auth)
+#   DVC_REMOTE_PASSWORD  DagsHub access token
+# Without them a clean CI checkout has NO models and NO data, and the tests that need them
+# are SKIPPED (the run summary says so), so a green run is not a full test in that case.
 # No secret is needed for the ordinary tests.
 
 name: CI
