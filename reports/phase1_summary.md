@@ -1,5 +1,11 @@
 # Phase 1 build summary
 
+> **Historical record, superseded.** This is the log of the first Phase 1 build. Its results
+> (regressor = structure + HistGradientBoosting, test MAE 4.92) are NOT the final model.
+> The final model is Model A from round 2 (TF-IDF + structure features; Logistic Regression
+> classifier, test macro-F1 0.9003; LightGBM regressor, test MAE 4.1762). See
+> `reports/test_metrics.json`, `reports/round2_summary.md` and the README "Results" section.
+
 ## Files created
 - `src/`: common.py, features.py, inspect_data.py, clean_data.py, split_data.py, eda.py, train.py, evaluate.py
 - `tests/test_pipeline.py` (13 tests), `pytest.ini`
