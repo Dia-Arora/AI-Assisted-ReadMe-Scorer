@@ -73,8 +73,8 @@ CHECKS = {
         "priority": "high",
         "why": "Without setup steps, another developer cannot get the project running "
                "on their machine.",
-        "missing": "Your README explains the project, but it doesn't explain how another "
-                   "developer can set it up. Consider adding an Installation section with "
+        "missing": "Your README doesn't yet explain how another developer can set it "
+                   "up. Consider adding an Installation section with "
                    "the required commands (for example cloning the repository and "
                    "installing dependencies).",
         "heading": r"\b(install(ation|ing)?|set ?up|setting up|getting started|get started|"

@@ -1,7 +1,7 @@
 /* README Quality Analyzer: React frontend for the Phase 2 FastAPI backend.
    All predictions come from the API (POST /predict, POST /predict/file); nothing is computed here. */
 (function () {
-  const { useState, useRef } = React;
+  const { useState, useRef, useEffect } = React;
   const html = htm.bind(React.createElement);
 
   // Same origin when served by FastAPI at /ui/; otherwise the local API (override with ?api=...)
@@ -124,6 +124,14 @@
     const [error, setError] = useState(null);
     const [result, setResult] = useState(null);
     const fileInput = useRef(null);
+    const resultRef = useRef(null);
+
+    // On small screens the result appears below the fold: bring it into view.
+    useEffect(() => {
+      if ((result || error) && resultRef.current && window.innerWidth < 700) {
+        resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, [result, error]);
 
     function onFile(e) {
       const f = e.target.files[0] || null;
@@ -198,9 +206,11 @@
           ${file && html`<p class="muted small">The uploaded file is analysed instead of the text box.</p>`}
         </section>
 
-        ${error && html`<div class="alert error" role="alert">${error}</div>`}
-        ${result && html`<${Result} r=${result} />`}
-        ${result && html`<${Suggestions} s=${result.improvement_suggestions} />`}
+        <div ref=${resultRef}>
+          ${error && html`<div class="alert error" role="alert">${error}</div>`}
+          ${result && html`<${Result} r=${result} />`}
+          ${result && html`<${Suggestions} s=${result.improvement_suggestions} />`}
+        </div>
 
         <footer class="note">
           <strong>About this score.</strong> It predicts this dataset's rule-based README quality
