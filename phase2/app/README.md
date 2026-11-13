@@ -119,9 +119,8 @@ a shared DVC remote, CI has no models or data, so the tests that need them are s
 summary says so); add the `DVC_REMOTE_URL` secret (plus `DVC_REMOTE_USER` /
 `DVC_REMOTE_PASSWORD` for DagsHub) to run them. Local runs: `phase2/deploy/results/ci_local_run.txt`.
 
-Deployment (not done; needs approval): `phase2/deploy/DEPLOYMENT.md` compares Hugging Face
-Spaces, Google Cloud Run and Render, and has ready-to-use configs in
-`phase2/deploy/huggingface/` and `phase2/deploy/render/`.
+Deployment: live on Render (https://readme-quality-analyzer.onrender.com/ui/), config in
+`render.yaml` and `phase2/deploy/render/`. `phase2/deploy/DEPLOYMENT.md` compares the hosting options.
 
 ## E. README improvement suggestions (rule-based, not a model)
 

@@ -47,7 +47,8 @@ course submission that is acceptable; Render Starter ($7/month) removes both.
 
 If a credit card is available, **Google Cloud Run** is faster and still free for light use.
 Hugging Face Spaces was the first recommendation (2026-11-09) but Docker Spaces now need a
-paid PRO account, so it is no longer a free option; `huggingface/` is kept in case PRO is used.
+paid PRO account, so it is no longer a free option; its config folder was removed on
+2026-11-13 (still in git history).
 
 ## 4. MLflow registry after deployment
 
@@ -93,14 +94,9 @@ sh phase2/deploy/docker_smoke_test.sh        # must print ALL DOCKER CHECKS PASS
    permission (Settings → Access Tokens). Keep the token private.
 2. Create a Space: *New Space* → SDK **Docker** → *Blank* → hardware **CPU Basic (free)** →
    choose public or private (see section 3).
-3. On the Mac:
-
-   ```bash
-   python phase2/deploy/huggingface/prepare_space.py      # builds phase2/deploy/huggingface/space/
-   uv pip install huggingface_hub
-   hf auth login                                          # paste the token
-   hf upload <hf-user>/<space-name> phase2/deploy/huggingface/space . --repo-type space
-   ```
+3. Build a Space folder with the Dockerfile, app code and model bundle, and upload it with
+   `hf upload`. (The helper script `phase2/deploy/huggingface/prepare_space.py` was removed on
+   2026-11-13 because Render is used; restore it from git history if needed.)
 
 4. The Space builds the image (5–10 min). The public URL is
    `https://<hf-user>-<space-name>.hf.space/ui/`.
