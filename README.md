@@ -3,12 +3,11 @@
 Phase 1 of an MLOps project that reads a software project's `README.md` and predicts its
 documentation quality. This phase covers the data and the experiments: cleaning, EDA,
 feature engineering, baseline models, Git, DVC and MLflow.
-(The API, frontend, Docker and monitoring are planned for later phases.)
+(Phase 2 adds the API, frontend, Docker, CI and the Render deployment; see `phase2/app/README.md`.)
 
 > **New teammate? Start here.** Phase 2 (risk assessment, MLflow registry, FastAPI API,
 > frontend, Docker, CI) is now done; see [`phase2/app/README.md`](phase2/app/README.md).
-> Setup steps for a fresh Mac or Windows computer: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).
-> How the whole project works: [`TEAMMATE_HANDOVER.md`](TEAMMATE_HANDOVER.md).
+> Setup on a fresh computer: see "Get the data on a fresh clone" below.
 > Data and models are on DagsHub (DVC remote `dagshub`); you need your own DagsHub access.
 
 > **Important limitation.** The target is the dataset's `readme_quality_score`. It looks
@@ -562,7 +561,6 @@ claim, and the limitations.
 - **Limitations:** most prose cannot be verified. Commands are not run. Only root-level
   setup files are parsed, and `setup.py` is read as text. Technology mentions are matched
   by name with heuristic phrase rules. Links are checked against the default branch only.
-  See [reports/readme_accuracy_report.md](reports/readme_accuracy_report.md).
 
 ## Experiment: file-reference match rate as a model input (`experiments/file_references/`)
 
@@ -693,7 +691,7 @@ adds a new set of runs; it does not overwrite the old ones.
   https://dagshub.com/Dia-Arora/AI-Assisted-ReadMe-Scorer.dvc, private). A second remote,
   `localremote` (`~/dvc-storage/mlops`), is a backup on the original developer's Mac only.
 
-Get the data on a fresh clone (you need DagsHub access; full steps in `TEAMMATE_SETUP.md`):
+Get the data on a fresh clone (you need DagsHub access):
 
 ```bash
 dvc remote modify dagshub --local user <your-dagshub-username>
