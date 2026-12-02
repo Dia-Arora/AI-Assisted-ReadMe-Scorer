@@ -1,0 +1,18 @@
+# Separate environment for NannyML + the Streamlit dashboard (.venv-monitoring).
+#
+# Why separate: installing nannyml into the main project venv would DOWNGRADE LightGBM
+# 4.7.0 -> 4.5.0, and Model A's saved regressor was trained with 4.7.0. This environment
+# never loads Model A; it only reads tables exported by the main environment and the
+# Phase 3 store.
+#
+#   uv venv --python 3.12 .venv-monitoring
+#   uv pip install --python .venv-monitoring/bin/python -r phase3/requirements-monitoring.txt
+nannyml==0.13.1
+statsmodels          # imported by nannyml.plots but not declared as a dependency
+streamlit==1.68.0
+pandas==2.3.3
+numpy==2.5.4
+scikit-learn==1.7.2
+sqlalchemy==2.1.4
+pyyaml==6.0.3
+pytest>=8

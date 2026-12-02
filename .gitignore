@@ -20,3 +20,7 @@ mlruns/
 .idea/
 .vscode/
 .ipynb_checkpoints/
+
+# Phase 3: monitoring environment and local outputs (database, NannyML runs, candidates)
+.venv-monitoring/
+phase3/outputs/

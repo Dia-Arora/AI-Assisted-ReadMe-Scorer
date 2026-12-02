@@ -35,6 +35,12 @@ COPY phase2/app/backend/main.py phase2/app/backend/service.py phase2/app/backend
 COPY phase2/app/improvement_suggestions.py phase2/app/improvement_suggestions.py
 COPY phase2/app/frontend/index.html phase2/app/frontend/app.js phase2/app/frontend/styles.css phase2/app/frontend/
 COPY phase2/deploy/check_container.py phase2/deploy/check_container.py
+# Phase 3 runtime: prediction/audit logging, /metrics, /feedback (phase3/core/integration.py).
+# SHAP, NannyML and Streamlit are NOT installed in the image (offline tools).
+COPY phase3/__init__.py phase3/__init__.py
+COPY phase3/config/phase3.yaml phase3/config/phase3.yaml
+COPY phase3/core/ phase3/core/
+COPY phase3/pipeline/__init__.py phase3/pipeline/feedback.py phase3/pipeline/
 
 # 3. models, train.csv and the portable registry (made by build_bundle.py):
 #    bundle/models -> /app/models, bundle/data -> /app/data, bundle/mlflow_registry -> /app/mlflow_registry
@@ -42,8 +48,8 @@ COPY phase2/deploy/bundle/ /app/
 
 # 4. run as a non-root user; MLflow opens the sqlite registry read/write, so it owns that folder
 RUN useradd --create-home --uid 1000 app \
- && mkdir -p /app/mlflow_registry \
- && chown -R app:app /app/mlflow_registry
+ && mkdir -p /app/mlflow_registry /app/phase3/outputs \
+ && chown -R app:app /app/mlflow_registry /app/phase3/outputs
 USER app
 
 # MODEL_SOURCE=registry loads models:/readme-quality-{classifier,regressor}@candidate.

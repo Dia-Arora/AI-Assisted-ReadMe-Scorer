@@ -1,0 +1,47 @@
+# Application monitoring stack (Phase 3): Prometheus + Grafana on this computer.
+#
+# Start the API first (from the project root, either of):
+#     docker compose up -d                                   # Phase 2 container, port 8000
+#     uvicorn main:app --app-dir phase2/app/backend --port 8000
+# then, from the project root:
+#     docker compose -f phase3/monitoring/docker-compose.monitoring.yml up -d
+# Prometheus: http://127.0.0.1:9090   Grafana: http://127.0.0.1:3000 (admin / admin on
+# first login; Grafana asks you to change it). Dashboard: "README Quality API".
+# Stop: docker compose -f phase3/monitoring/docker-compose.monitoring.yml down
+# Ports are bound to 127.0.0.1 only. Images are pinned for reproducibility.
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: readme-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: readme-grafana
+    depends_on: [prometheus]
+    environment:
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

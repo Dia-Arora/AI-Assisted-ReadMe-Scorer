@@ -84,12 +84,19 @@ COPY phase2/app/backend/main.py phase2/app/backend/service.py phase2/app/backend
 COPY phase2/app/improvement_suggestions.py phase2/app/improvement_suggestions.py
 COPY phase2/app/frontend/index.html phase2/app/frontend/app.js phase2/app/frontend/styles.css phase2/app/frontend/
 COPY phase2/deploy/check_container.py phase2/deploy/check_container.py
+# Phase 3 runtime: prediction/audit logging, /metrics, /feedback (phase3/core/integration.py).
+# SHAP, NannyML and Streamlit are NOT installed in the image (offline tools).
+COPY phase3/__init__.py phase3/__init__.py
+COPY phase3/config/phase3.yaml phase3/config/phase3.yaml
+COPY phase3/core/ phase3/core/
+COPY phase3/pipeline/__init__.py phase3/pipeline/feedback.py phase3/pipeline/
 
 # models -> /app/models, train.csv -> /app/data/processed, registry -> /app/mlflow_registry
 COPY --from=fetch /bundle/ /app/
 
 RUN useradd --create-home --uid 1000 app \
- && chown -R app:app /app/mlflow_registry
+ && mkdir -p /app/phase3/outputs \
+ && chown -R app:app /app/mlflow_registry /app/phase3/outputs
 USER app
 
 # Render sets PORT itself (10000 by default); 8000 is only the fallback

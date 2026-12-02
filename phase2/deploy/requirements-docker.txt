@@ -22,3 +22,5 @@ starlette==1.8.0
 pydantic==2.14.1
 uvicorn[standard]==0.54.0
 python-multipart==0.0.33
+# Phase 3: Prometheus metrics endpoint (/metrics)
+prometheus-client==0.26.0

@@ -1,0 +1,44 @@
+# Data interface for the production / drift dataset that a teammate is preparing.
+#
+# STATUS: NOT CONNECTED. `path` is null on purpose: the dataset has not been delivered
+# and its final file name and schema have not been reviewed. Nothing in Phase 3 runs on it
+# until this file is filled in after that review.
+#
+# How to connect it later (see phase3/docs/DATA_INTERFACE.md):
+#   1. set `path` (CSV, JSONL or Parquet), relative to the project root or absolute
+#   2. map the delivered column names in `columns` (left = canonical name used by Phase 3)
+#   3. list how the file spells scenarios, labels and label sources
+#   4. run: python -m phase3.pipeline.dataset_interface validate
+dataset:
+  name: production-drift-dataset
+  path: null
+  format: auto            # auto | csv | jsonl | parquet
+  version: null           # e.g. a DVC hash or release tag, recorded with every experiment
+
+  columns:                # canonical name: column name in the delivered file
+    sample_id: sample_id                # required
+    readme_text: readme_text            # required
+    scenario: scenario                  # required (reference / normal / drifted ...)
+    timestamp: timestamp                # optional
+    ground_truth_label: ground_truth_label   # optional: good / bad
+    ground_truth_score: ground_truth_score   # optional: 0-100
+    label_source: label_source          # required if any label is present
+
+  # Raw scenario values -> canonical scenario names used by the drift experiment.
+  scenario_values:
+    reference: [reference]
+    normal: [normal, normal_production]
+    drifted: [drifted, drift]
+
+  # Raw label values -> good / bad.
+  label_values:
+    good: [good, "1", "true", "yes"]
+    bad: [bad, "0", "false", "no"]
+
+  # Raw label-source values -> canonical label sources. Synthetic/simulated labels can be
+  # used to MEASURE an experiment, clearly marked as simulated, but never as human
+  # feedback and never for retraining (phase3.yaml retraining.eligible_label_sources).
+  label_source_values:
+    human_validated: [human_validated, human, expert]
+    original_dataset: [original_dataset, rule_based]
+    synthetic_simulated: [synthetic, simulated, synthetic_simulated, generated]
