@@ -85,12 +85,18 @@ def new_eligible_samples(store, since):
     return sum(1 for f in rows if _ts(f["validated_at"] or f["created_at"]) > since)
 
 
-def evaluate(store=None, now=None, cfg=None):
+def evaluate(store=None, now=None, cfg=None, run=None, actuals=None, actual_kind="ACTUAL"):
+    """Apply the trigger rules.
+
+    By default: the latest completed PRODUCTION monitoring run and human-validated feedback.
+    `run` / `actuals` let the drift experiment evaluate the SAME rules on an experiment run
+    and on simulated labels (actual_kind="SIMULATED actual"); that never changes production.
+    """
     store = store or Store()
     cfg = cfg or load_config()["triggers"]
     now = now or datetime.now(timezone.utc)
     reasons, checks = [], {}
-    run = latest_production_run(store)
+    run = run if run is not None else latest_production_run(store)
     if run is None:
         checks["monitoring"] = "no completed production monitoring run"
     else:
@@ -118,17 +124,18 @@ def evaluate(store=None, now=None, cfg=None):
             if inc > cfg["max_estimated_mae_increase"]:
                 reasons.append(f"ESTIMATED MAE rose by {inc:.2f} "
                                f"(> {cfg['max_estimated_mae_increase']})")
-    act = feedback_actuals(store)
-    checks["actual_from_feedback"] = act
+    act = actuals if actuals is not None else feedback_actuals(store)
+    checks["actual_from_feedback" if actuals is None else "actual_from_simulated_labels"] = act
     if act["n_labels"] >= cfg["min_validated_labels"]:
         base = baseline_metrics()
+        checks["actual_baseline"] = base
         if "macro_f1" in act and base["macro_f1"] - act["macro_f1"] > cfg["max_actual_macro_f1_drop"]:
-            reasons.append(f"ACTUAL macro-F1 {act['macro_f1']:.3f} vs baseline "
-                           f"{base['macro_f1']:.4f} on {act['n_labels']} validated labels")
+            reasons.append(f"{actual_kind} macro-F1 {act['macro_f1']:.3f} vs baseline "
+                           f"{base['macro_f1']:.4f} on {act['n_labels']} labels")
         if "mae" in act and act["mae"] - base["mae"] > cfg["max_actual_mae_increase"]:
-            reasons.append(f"ACTUAL MAE {act['mae']:.2f} vs baseline {base['mae']:.4f}")
+            reasons.append(f"{actual_kind} MAE {act['mae']:.2f} vs baseline {base['mae']:.4f}")
     else:
-        checks["actual_performance"] = (f"not evaluated: {act['n_labels']} validated labels "
+        checks["actual_performance"] = (f"not evaluated: {act['n_labels']} labels "
                                         f"< {cfg['min_validated_labels']}")
 
     blocked = []
@@ -149,11 +156,100 @@ def evaluate(store=None, now=None, cfg=None):
     return decision
 
 
+def evaluate_experiment(name, group, store, now=None, cfg=None):
+    """Trigger rules on one drift-experiment run (SIMULATED labels).
+
+    Records the decision as "retrain_trigger_simulated" in `store`, which should be the
+    experiment's own database, so it never affects the production cooldown. Synthetic
+    labels are never eligible training data, so `new_eligible_samples` stays 0.
+    """
+    from pathlib import Path
+    from phase3.core.settings import OUTPUTS_DIR
+    from phase3.pipeline.drift_experiment import actual_performance
+    d = OUTPUTS_DIR / "experiments" / name
+    runs = json.loads((d / "monitoring_runs.json").read_text())
+    meta = json.loads((Path(runs[group]) / "run.json").read_text())
+    scored = pd.read_csv(d / "scored.csv")
+    part = scored if group.endswith("timeline") else scored[
+        scored.scenario.eq(group.split("->")[1].split(".")[0])]
+    if "." in group:
+        part = part[part.drift_type == group.split(".", 1)[1]]
+    ap = actual_performance(part, "synthetic_simulated") or {}
+    actuals = {"n_labels": int(ap.get("n_labelled", 0)), "macro_f1": ap.get("macro_f1"),
+               "mae": ap.get("mae"), "label_source": "synthetic_simulated"}
+    actuals = {k: v for k, v in actuals.items() if v is not None}
+    d_ = evaluate(store, now=now, cfg=cfg, run={"run_id": meta["run_id"],
+                                                "summary": meta.get("components")},
+                  actuals=actuals, actual_kind="SIMULATED actual")
+    d_["experiment"] = {"name": name, "group": group, "run_label": meta["run_label"],
+                        "labels": "synthetic_simulated (not human-validated)"}
+    eid = record_event("retrain_trigger_simulated", "trigger_job", store=store,
+                       run_id=meta["run_id"], details=d_)
+    # A simulated trigger counts for the experiment's own cooldown (same rule, own store).
+    if d_["triggered"]:
+        record_event("retrain_trigger_evaluated", "trigger_job (experiment store)", store=store,
+                     run_id=meta["run_id"], details={"triggered": True, "simulated": True,
+                                                     "source_event": eid})
+    return d_
+
+
+def experiment_study(name, now=None):
+    """Evaluate every experiment run, then check the cooldown with a simulated clock.
+
+    Each run is evaluated in its own fresh in-memory store (independent decisions). The
+    cooldown check replays one triggering run three times in one store: at T, T+1 day and
+    T+cooldown_days+1. Results: phase3/outputs/experiments/<name>/trigger_results.json and
+    the experiment's own database experiment.db (never the production store).
+    """
+    from phase3.core.settings import OUTPUTS_DIR
+    d = OUTPUTS_DIR / "experiments" / name
+    runs = json.loads((d / "monitoring_runs.json").read_text())
+    now = now or datetime.now(timezone.utc)
+    cfg = load_config()["triggers"]
+    results = {}
+    for group in runs:
+        results[group] = evaluate_experiment(name, group, Store("sqlite:///:memory:"), now=now)
+    first = next((g for g, r in results.items() if r["triggered"]), None)
+    cooldown = None
+    if first:
+        db = d / "experiment.db"
+        if db.exists():
+            db.unlink()
+        st = Store(f"sqlite:///{db}")
+        seq = []
+        for label, t in (("T", now), ("T+1 day", now + timedelta(days=1)),
+                         (f"T+{cfg['cooldown_days'] + 1} days", now + timedelta(days=cfg["cooldown_days"] + 1))):
+            r = evaluate_experiment(name, first, st, now=t)
+            seq.append({"when": label, "triggered": r["triggered"],
+                        "retrain_recommended": r["retrain_recommended"], "blocked_by": r["blocked_by"]})
+        cooldown = {"group": first, "sequence": seq}
+    out = {"experiment": name, "evaluated_at": now.isoformat(), "thresholds": cfg,
+           "validated_thresholds": False, "labels": "synthetic_simulated",
+           "runs": results, "cooldown_check": cooldown}
+    (d / "trigger_results.json").write_text(json.dumps(out, indent=2, default=str))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--execute", action="store_true",
                     help="run the retraining pipeline if retraining is recommended")
+    ap.add_argument("--experiment", help="evaluate a drift-experiment run instead (simulated)")
+    ap.add_argument("--group", help="experiment run key, e.g. 'phase1->drifted'")
     args = ap.parse_args(argv)
+    if args.experiment and not args.group:
+        out = experiment_study(args.experiment)
+        print(json.dumps({g: {k: r[k] for k in ("triggered", "retrain_recommended", "reasons",
+                                                 "blocked_by")} for g, r in out["runs"].items()},
+                         indent=2))
+        print(json.dumps(out["cooldown_check"], indent=2))
+        return
+    if args.experiment:
+        from phase3.core.settings import OUTPUTS_DIR
+        db = OUTPUTS_DIR / "experiments" / args.experiment / "experiment.db"
+        d = evaluate_experiment(args.experiment, args.group, Store(f"sqlite:///{db}"))
+        print(json.dumps(d, indent=2, default=str))
+        return
     store = Store()
     d = evaluate(store)
     eid = record_event("retrain_trigger_evaluated", "trigger_job", store=store, details=d)

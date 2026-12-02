@@ -1,9 +1,17 @@
 # Data interface for the production / drift dataset
 
-**Status: not connected.** A teammate is preparing the dataset. Nothing in Phase 3 generates,
-fabricates or integrates data in its place. `phase3/config/production_dataset.yaml` has
-`path: null`, and every component that needs the dataset stops with a clear
-"not connected" message.
+**Status (2026-12-02): connected to the SYNTHETIC production dataset v1.** The team decided to
+generate the dataset themselves (`phase3/synthetic/`). It is 1,000 READMEs: 500 normal and
+500 drifted, in 5 drift types. Labels are simulated (`synthetic_simulated`, rubric
+`original-pattern-v1`). The file is `data/synthetic/production_synthetic_v1.csv` (tracked
+with DVC).
+
+- Summary: `phase3/docs/synthetic/DATASET_SUMMARY.md`
+- Rubric: `phase3/docs/synthetic/LABELING_RUBRIC.md`
+- Experiment results: `phase3/docs/SYNTHETIC_EXPERIMENT_REPORT.md`
+
+With `path: null` every component that needs a dataset stops with a clear "not connected"
+message, as before.
 
 ## Canonical schema (what Phase 3 uses after loading)
 
@@ -20,6 +28,16 @@ fabricates or integrates data in its place. `phase3/config/production_dataset.ya
 
 The final column names and file path are **not assumed**: they are mapped in the YAML file
 after the delivery is reviewed.
+
+**Optional pass-through columns** (added with the synthetic dataset): columns listed under
+`extra_columns` in the YAML are kept unchanged next to the canonical schema. The synthetic
+dataset passes these through:
+- `drift_type`, `drift_variant`
+- `project_type`, `quality_tier`
+- `rubric_version`, `generation_seed`, `generator_version`
+
+The experiment uses `drift_type` to compare drift types separately. A listed column that is
+missing only produces a warning.
 
 ## How labels may be used
 

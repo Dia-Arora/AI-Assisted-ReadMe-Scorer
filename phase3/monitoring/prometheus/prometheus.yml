@@ -17,3 +17,18 @@ scrape_configs:
       - targets: ["host.docker.internal:8000"]
         labels:
           service: readme-quality-analyzer
+          traffic_type: production
+
+  # A SEPARATE API instance that only receives SIMULATED synthetic-experiment traffic
+  # (phase3/synthetic/send_traffic.py, started with PHASE3_TRAFFIC_TYPE=synthetic_experiment
+  # on port 8011). A different job keeps its metrics apart from production in Grafana
+  # (dashboard selector "Traffic source") and out of the production alert rules.
+  # If nothing runs on port 8011 this target is simply "down"; it raises no alert.
+  # (Port 8011, not 8001, because 8001 is often taken by other local projects.)
+  - job_name: readme-quality-api-synthetic
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8011"]
+        labels:
+          service: readme-quality-analyzer
+          traffic_type: synthetic_experiment

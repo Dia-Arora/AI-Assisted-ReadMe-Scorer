@@ -137,12 +137,58 @@ python -m phase3.pipeline.feedback list
 ```
 Feedback starts as `pending`. Only validated, human-validated feedback counts as a real label.
 
-### 8. Production / drift dataset (not delivered yet)
-See [`docs/DATA_INTERFACE.md`](docs/DATA_INTERFACE.md). Today this command only says the
-dataset is not connected:
+### 8. Synthetic production dataset and drift experiment (SIMULATED)
+The team generates the production dataset themselves. It is synthetic, and its labels are
+simulated, so every result from it is marked SIMULATED.
+
+- How it is made: [`docs/synthetic/DATASET_SUMMARY.md`](docs/synthetic/DATASET_SUMMARY.md)
+- How the labels are given: [`docs/synthetic/LABELING_RUBRIC.md`](docs/synthetic/LABELING_RUBRIC.md)
+- The results: [`docs/SYNTHETIC_EXPERIMENT_REPORT.md`](docs/SYNTHETIC_EXPERIMENT_REPORT.md)
+
+The finished file is already in `data/synthetic/` (DVC-tracked). To get it on another
+computer, type `dvc pull data/synthetic.dvc` and press Return.
+
+To rebuild and rerun everything, open Terminal in the project folder. Type each line and
+press Return, waiting for the prompt to come back each time:
 ```bash
-python -m phase3.pipeline.dataset_interface validate
+source .venv/bin/activate
+python -m phase3.synthetic.build_dataset generate
+python -m phase3.synthetic.build_dataset label
+python -m phase3.synthetic.build_dataset validate
+python -m phase3.pipeline.drift_experiment score --name synthetic_v1
+python -m phase3.pipeline.triggers --experiment synthetic_v1
+python -m phase3.pipeline.drift_experiment shap --name synthetic_v1
 ```
+- The first three lines regenerate the same file byte for byte (fixed seed 20261202).
+  `validate` stops with an error if a check fails.
+- The NannyML steps use the monitoring environment instead of the main one:
+```bash
+source .venv-monitoring/bin/activate
+python -m phase3.pipeline.drift_experiment monitor --name synthetic_v1 --reference-source phase1 --by drift_type --timeline
+python -m phase3.pipeline.drift_experiment monitor --name synthetic_v1 --reference-source normal --by drift_type
+python -m phase3.pipeline.drift_experiment monitor --name synthetic_v1 --reference-source normal_half
+python -m phase3.pipeline.drift_experiment analyse --name synthetic_v1 --references phase1,normal,normal_half --by drift_type --timeline
+```
+  Run these after `score` and before `triggers`.
+
+In the Streamlit dashboard, open the page **Drift experiment (SIMULATED)**.
+
+**Synthetic API traffic for Grafana.** This uses a separate API on port 8011 with its own
+database, so it never mixes with production. Open two Terminal tabs.
+
+In the first tab, start the separate API:
+```bash
+source .venv/bin/activate
+PHASE3_TRAFFIC_TYPE=synthetic_experiment PHASE3_DB_URL=sqlite:///phase3/outputs/experiments/synthetic_v1/api_traffic.db uvicorn main:app --app-dir phase2/app/backend --port 8011
+```
+
+In the second tab, send the READMEs (this takes about 4 minutes):
+```bash
+source .venv/bin/activate
+python -m phase3.synthetic.send_traffic --base-url http://127.0.0.1:8011 --rate 4
+```
+
+Then, in Grafana, set **Traffic source** at the top to `readme-quality-api-synthetic`.
 
 ### 9. Retraining triggers, retraining and governance
 Check whether retraining is recommended (only reports; it never retrains by itself):

@@ -9,6 +9,7 @@ Canonical schema after loading (phase3/docs/DATA_INTERFACE.md):
     ground_truth_score   float 0-100 or NaN
     label_source         human_validated / original_dataset / synthetic_simulated / None
     is_simulated_label   bool  (True for synthetic_simulated)
+    + any optional pass-through columns listed under `extra_columns` in the config
 
 The loader validates instead of guessing: unknown label/scenario/label-source values,
 missing required columns, duplicate ids, empty texts, out-of-range scores and
@@ -162,6 +163,13 @@ def normalise(raw, cfg):
         errors.append("model predictions cannot be used as ground truth")
     df["label_source"] = norm_src
     df["is_simulated_label"] = df.label_source.eq("synthetic_simulated")
+    # Optional pass-through columns (e.g. drift_type, generation metadata), kept unchanged
+    # next to the canonical schema. Listed in the config; missing ones are reported.
+    for c in cfg.get("extra_columns") or []:
+        if c in raw.columns:
+            df[c] = raw[c].to_numpy()
+        else:
+            warns.append(f"extra column '{c}' listed in the config is not in the file")
     if errors:
         raise DatasetValidationError(errors)
     return LoadedDataset(df.reset_index(drop=True), cfg, warns)

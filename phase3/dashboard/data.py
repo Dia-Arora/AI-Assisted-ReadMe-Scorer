@@ -11,11 +11,14 @@ from phase3.core.settings import OUTPUTS_DIR
 from phase3.core.storage import Store
 
 MON_DIR = OUTPUTS_DIR / "monitoring"
+EXP_DIR = OUTPUTS_DIR / "experiments"
 SHAP_DIR = OUTPUTS_DIR / "shap"
 REF_META = OUTPUTS_DIR / "reference" / "reference_meta.json"
 
 # How each kind of number must be labelled on the dashboard.
-MEASURED, ESTIMATED, UNAVAILABLE = "MEASURED", "ESTIMATED", "UNAVAILABLE"
+# SIMULATED = computed against synthetic (simulated) labels or on synthetic data: real
+# arithmetic, but not evidence about real-world production performance.
+MEASURED, ESTIMATED, SIMULATED, UNAVAILABLE = "MEASURED", "ESTIMATED", "SIMULATED", "UNAVAILABLE"
 COMPONENT_KIND = {
     "univariate_drift": MEASURED,            # distances between real distributions
     "multivariate_drift": MEASURED,
@@ -33,22 +36,37 @@ RUN_LABEL_TEXT = {
 
 def run_label_text(label):
     if label.startswith("experiment:"):
-        return (f"Drift experiment '{label.split(':', 1)[1]}'. Results depend on the "
-                "experiment dataset; check its label source before drawing conclusions.")
+        return (f"SIMULATED - drift experiment '{label.split(':', 1)[1]}' on the synthetic "
+                "dataset. Actual metrics use simulated labels (synthetic_simulated), not "
+                "human-validated feedback. Not production evidence.")
     return RUN_LABEL_TEXT.get(label, label)
 
 
-def list_runs(mon_dir=MON_DIR):
-    """All monitoring runs (newest first) from run.json files."""
+def is_simulated(run):
+    """True for runs on synthetic data or with simulated labels."""
+    return (str(run.get("run_label", "")).startswith("experiment:")
+            or "synthetic_simulated" in str(run.get("label_source", "")))
+
+
+def list_runs(mon_dir=MON_DIR, exp_dir=None):
+    """All monitoring runs (newest first) from run.json files: production/baseline runs
+    and, marked as simulated, drift-experiment runs (from exp_dir; by default the
+    project's experiments folder when mon_dir is the default monitoring folder)."""
+    if exp_dir is None and Path(mon_dir) == MON_DIR:
+        exp_dir = EXP_DIR
+    paths = list(Path(mon_dir).glob("*/run.json"))
+    if exp_dir is not None:
+        paths += list(Path(exp_dir).glob("*/monitoring/*/run.json"))
     runs = []
-    for p in sorted(Path(mon_dir).glob("*/run.json"), reverse=True):
+    for p in paths:
         try:
             m = json.loads(p.read_text())
         except Exception:
             continue
         m["_dir"] = str(p.parent)
+        m["_simulated"] = is_simulated(m)
         runs.append(m)
-    return runs
+    return sorted(runs, key=lambda m: m.get("created_at", ""), reverse=True)
 
 
 def load_results(run):
@@ -57,6 +75,9 @@ def load_results(run):
         return pd.DataFrame()
     df = pd.read_csv(p)
     df["kind"] = df["component"].map(COMPONENT_KIND).fillna(UNAVAILABLE)
+    if is_simulated(run):
+        # actual metrics here are computed against simulated labels
+        df.loc[df.component.str.startswith("actual_performance"), "kind"] = SIMULATED
     return df
 
 
@@ -76,12 +97,13 @@ def performance_table(results, component):
 
 
 def actual_performance_status(run):
-    """MEASURED numbers only when labels exist; otherwise say why they are unavailable."""
+    """MEASURED numbers only when real labels exist; SIMULATED when the labels are
+    synthetic; otherwise say why they are unavailable."""
     act = run.get("actual_overall")
     if not act:
         return UNAVAILABLE, ("No labelled rows in this run. Actual performance needs "
                              "human-validated feedback (production) or dataset labels.")
-    return MEASURED, act
+    return (SIMULATED if is_simulated(run) else MEASURED), act
 
 
 def prediction_log_summary(store=None, traffic_type="production"):
@@ -175,3 +197,67 @@ def alerts(run, results):
             msgs.append(f"ESTIMATED {name} performance outside its reference range in "
                         f"{e['n_alerts']} chunk-metric(s) (estimate, not measured)")
     return msgs or ["No alerts in this run."]
+
+
+# ---------------------------------------------------------------- drift experiment (SIMULATED)
+def list_experiments(exp_dir=EXP_DIR):
+    return sorted(p.name for p in Path(exp_dir).glob("*") if (p / "analysis.json").exists())
+
+
+def load_experiment(name, exp_dir=EXP_DIR):
+    """analysis.json, trigger_results.json, shap_results.json and experiment.json of one
+    experiment (whatever exists). Everything in it is SIMULATED."""
+    d = Path(exp_dir) / name
+    out = {"name": name}
+    for key, fname in (("analysis", "analysis.json"), ("triggers", "trigger_results.json"),
+                       ("shap", "shap_results.json"), ("meta", "experiment.json")):
+        p = d / fname
+        out[key] = json.loads(p.read_text()) if p.exists() else None
+    return out
+
+
+def experiment_overview(exp):
+    """One row per (reference, group): drift, prediction shift, simulated actual and
+    NannyML estimated performance side by side."""
+    rows = []
+    for ref, o in ((exp.get("analysis") or {}).get("references") or {}).items():
+        for g, e in o["groups"].items():
+            ap = e.get("actual_performance") or {}
+            c, r = ap.get("classification") or {}, ap.get("regression") or {}
+            s = e.get("nannyml_summary") or {}
+            uni = s.get("univariate_drift") or {}
+            mv = s.get("multivariate_drift") or {}
+            est = {(x["component"].endswith("classifier"), x["metric"]): x["estimated"]
+                   for x in e.get("estimated_vs_actual") or []}
+            rows.append({
+                "reference": ref, "group": g, "n": e["n"],
+                "features shifted (KS p<0.01) [MEASURED]": e.get("n_features_shifted_p_lt_alpha"),
+                "NannyML univariate alerts [MEASURED]": uni.get("n_alerts"),
+                "NannyML multivariate alerts [MEASURED]": mv.get("n_alerts"),
+                "prediction columns alerting [MEASURED]": ", ".join(uni.get("predictions_alerting_any_chunk") or []),
+                "predicted good share [MEASURED]": e["prediction_shares"]["other"]["share_good_classifier"],
+                "mean predicted score [MEASURED]": e["prediction_shares"]["other"]["mean_score"],
+                "accuracy [SIMULATED]": c.get("accuracy"), "macro-F1 [SIMULATED]": c.get("macro_f1"),
+                "F1 good [SIMULATED]": c.get("f1_good"),
+                "F1 good [ESTIMATED, CBPE]": est.get((True, "f1")),
+                "accuracy [ESTIMATED, CBPE]": est.get((True, "accuracy")),
+                "MAE [SIMULATED]": r.get("mae"), "MAE [ESTIMATED, DLE]": est.get((False, "mae")),
+                "RMSE [SIMULATED]": r.get("rmse"),
+            })
+    return pd.DataFrame(rows)
+
+
+def experiment_triggers(exp):
+    t = exp.get("triggers")
+    if not t:
+        return pd.DataFrame(), None
+    rows = [{"run": g, "triggered": r["triggered"], "retraining recommended": r["retrain_recommended"],
+             "reasons": "; ".join(r["reasons"]), "blocked by": "; ".join(r["blocked_by"])}
+            for g, r in t["runs"].items()]
+    return pd.DataFrame(rows), t.get("cooldown_check")
+
+
+def dataset_summary_markdown():
+    from phase3.core.settings import PHASE3_ROOT
+    p = PHASE3_ROOT / "docs" / "synthetic" / "DATASET_SUMMARY.md"
+    return p.read_text() if p.exists() else None

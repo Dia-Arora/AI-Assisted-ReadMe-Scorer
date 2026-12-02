@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import json  # noqa: E402
+
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
@@ -23,6 +25,7 @@ st.set_page_config(page_title="README Quality Analyzer - ML monitoring", layout=
 
 BADGE = {data.MEASURED: ":green-background[MEASURED]",
          data.ESTIMATED: ":orange-background[ESTIMATED]",
+         data.SIMULATED: ":violet-background[SIMULATED]",
          data.UNAVAILABLE: ":gray-background[UNAVAILABLE]"}
 
 
@@ -35,14 +38,19 @@ st.caption("Model A (TF-IDF + structure features; Logistic Regression classifier
            "regressor). Threshold 61, borderline band 56-66. "
            f"{badge(data.MEASURED)} = computed from real data/labels · "
            f"{badge(data.ESTIMATED)} = NannyML estimate without labels · "
-           f"{badge(data.UNAVAILABLE)} = not enough data")
+           f"{badge(data.SIMULATED)} = synthetic data / simulated labels (not production "
+           f"evidence) · {badge(data.UNAVAILABLE)} = not enough data")
 
 runs = data.list_runs()
 page = st.sidebar.radio("Page", ["Overview", "Data drift", "Prediction distribution",
-                                 "Performance", "Explainability (SHAP)", "History & audit"])
+                                 "Performance", "Explainability (SHAP)",
+                                 "Drift experiment (SIMULATED)", "History & audit"])
+if not st.sidebar.checkbox("Include SIMULATED experiment runs", value=True):
+    runs = [r for r in runs if not r["_simulated"]]
 run = None
 if runs:
-    labels = [f"{r['created_at'][:19]}  ·  {r['run_label']}  ·  {r['status']}" for r in runs]
+    labels = [f"{'[SIMULATED] ' if r['_simulated'] else ''}{r['created_at'][:19]}  ·  "
+              f"{r['run_label']}  ·  {r['status']}" for r in runs]
     idx = st.sidebar.selectbox("Monitoring run", range(len(runs)),
                                format_func=lambda i: labels[i])
     run = runs[idx]
@@ -57,7 +65,10 @@ def run_banner():
                 "`.venv-monitoring/bin/python -m phase3.monitoring.nannyml_job production`.")
         return False
     text = data.run_label_text(run["run_label"])
-    (st.success if run["run_label"] == "production" else st.warning)(text)
+    if run["_simulated"]:
+        st.error(f"{badge(data.SIMULATED)} {text}")
+    else:
+        (st.success if run["run_label"] == "production" else st.warning)(text)
     st.caption(f"Run {run['run_id'][:8]} · model {run.get('model_version')} · reference "
                f"{run['n_reference']} rows · analysis {run['n_analysis']} rows · chunk size "
                f"{run['chunk_size']} · labels: {run.get('label_source')}")
@@ -73,6 +84,8 @@ if page == "Overview":
     log = data.prediction_log_summary()
     with c1:
         st.subheader("Production predictions")
+        st.caption("Only traffic_type=production. Test and synthetic-experiment traffic "
+                   "is stored with its own traffic type and never counted here.")
         if log:
             st.metric("Logged requests", log["n"])
             st.write(log["by_status"])
@@ -161,7 +174,11 @@ elif page == "Performance":
                 st.dataframe(t, hide_index=True, width="stretch")
         kind, act = data.actual_performance_status(run)
         st.markdown(f"### {badge(kind)} Actual performance")
-        if kind == data.MEASURED:
+        if kind == data.SIMULATED:
+            st.caption("Computed against SIMULATED labels (synthetic_simulated, rubric "
+                       "'original-pattern-v1'). Real arithmetic, but not human-validated and "
+                       "not evidence of real-world performance.")
+        if kind in (data.MEASURED, data.SIMULATED):
             st.caption(f"Labels: {run.get('label_source')}")
             st.json(act)
             for comp in ("actual_performance_classifier", "actual_performance_regressor"):
@@ -187,6 +204,96 @@ elif page == "Explainability (SHAP)":
                 st.image(sh["images"][task])
             if task in sh["tables"]:
                 st.dataframe(sh["tables"][task].head(30), hide_index=True)
+
+elif page == "Drift experiment (SIMULATED)":
+    exps = data.list_experiments()
+    if not exps:
+        st.info("No drift experiment yet. See phase3/pipeline/drift_experiment.py.")
+    else:
+        name = st.selectbox("Experiment", exps)
+        exp = data.load_experiment(name)
+        st.error(f"{badge(data.SIMULATED)} Everything on this page comes from the SYNTHETIC "
+                 "production dataset. Labels are simulated (rubric 'original-pattern-v1', "
+                 "which copies the original score's length/structure pattern). Data drift, "
+                 "prediction drift, simulated actual performance and NannyML estimates are "
+                 "shown separately. Nothing here is production evidence.")
+        md = data.dataset_summary_markdown()
+        if md:
+            with st.expander("Dataset summary (counts, labels, lengths, features)"):
+                st.markdown(md)
+        ov = data.experiment_overview(exp)
+        order = ["phase1", "normal", "normal_half"]
+        refs = sorted(ov.reference.unique(), key=lambda r: order.index(r) if r in order else 9) \
+            if len(ov) else []
+        ref_text = {"phase1": "Phase 1 val+test (real READMEs, original labels)",
+                    "normal": "synthetic NORMAL data (isolates the injected drift)",
+                    "normal_half": "first half of synthetic normal (no-drift control)"}
+        ref = st.radio("Reference", refs, format_func=lambda r: ref_text.get(r, r), horizontal=True)
+        part = ov[ov.reference == ref].set_index("group")
+        meta = exp["analysis"]["references"][ref]
+        st.caption(f"Reference: {meta['reference_rows']} rows · labels: {meta['reference_label_source']}")
+        st.subheader("1. Data drift (inputs)")
+        st.dataframe(part[[c for c in part.columns if "shifted" in c or "NannyML" in c]], width="stretch")
+        grp = st.selectbox("Feature shift details for group", list(part.index))
+        from phase3.dashboard.data import EXP_DIR
+        fs_path = EXP_DIR / name / f"feature_shift_{ref}_{grp}.csv"
+        if fs_path.exists():
+            st.dataframe(pd.read_csv(fs_path).round(4), hide_index=True, width="stretch")
+        st.subheader("2. Prediction drift (Model A outputs)")
+        shares = pd.DataFrame({"reference": meta["reference_prediction_shares"]}).T
+        st.dataframe(pd.concat([shares.rename(columns={"share_good_classifier": "predicted good share [MEASURED]",
+                                                       "mean_score": "mean predicted score [MEASURED]"})
+                                [["predicted good share [MEASURED]", "mean predicted score [MEASURED]"]],
+                                part[["predicted good share [MEASURED]", "mean predicted score [MEASURED]",
+                                      "prediction columns alerting [MEASURED]"]]]), width="stretch")
+        st.bar_chart(part["predicted good share [MEASURED]"])
+        st.subheader("3. Performance: simulated actual vs NannyML estimate")
+        st.caption(f"{badge(data.SIMULATED)} = against simulated labels · {badge(data.ESTIMATED)} "
+                   "= NannyML CBPE/DLE without labels. Classification and regression are separate.")
+        cls_cols = ["accuracy [SIMULATED]", "accuracy [ESTIMATED, CBPE]", "F1 good [SIMULATED]",
+                    "F1 good [ESTIMATED, CBPE]", "macro-F1 [SIMULATED]"]
+        reg_cols = ["MAE [SIMULATED]", "MAE [ESTIMATED, DLE]", "RMSE [SIMULATED]"]
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("**Classifier**")
+            st.dataframe(part[cls_cols].round(3), width="stretch")
+            st.bar_chart(part[["F1 good [SIMULATED]", "F1 good [ESTIMATED, CBPE]"]], stack=False)
+        with c2:
+            st.markdown("**Regressor**")
+            st.dataframe(part[reg_cols].round(2), width="stretch")
+            st.bar_chart(part[["MAE [SIMULATED]", "MAE [ESTIMATED, DLE]"]], stack=False)
+        ra = meta.get("reference_actual_performance") or {}
+        st.caption("Reference performance on its own labels: "
+                   f"{json.dumps({k: round(v, 3) for k, v in (ra.get('classification') or {}).items() if isinstance(v, float)})} "
+                   f"{json.dumps({k: round(v, 2) for k, v in (ra.get('regression') or {}).items() if isinstance(v, float)})}")
+        st.subheader("4. Retraining-trigger evaluation (SIMULATED, thresholds not validated)")
+        tdf, cool = data.experiment_triggers(exp)
+        if len(tdf):
+            st.dataframe(tdf, hide_index=True, width="stretch")
+            if cool:
+                st.caption(f"Cooldown check (run {cool['group']}, simulated clock):")
+                st.dataframe(pd.DataFrame(cool["sequence"]).astype(str), hide_index=True)
+        else:
+            st.write(badge(data.UNAVAILABLE), "Triggers not evaluated for this experiment.")
+        st.subheader("5. SHAP on synthetic READMEs")
+        sh = exp.get("shap")
+        if sh:
+            st.caption(sh["note"])
+            gs = pd.DataFrame({g: {"classifier: structure share": v["classifier"]["group_share"].get("structure"),
+                                   "regressor: structure share": v["regressor"]["group_share"].get("structure")}
+                               for g, v in sh["global_by_group"].items()}).T
+            st.dataframe(gs.round(3), width="stretch")
+            g = st.selectbox("Examples for group", list(sh["examples"]))
+            for ex in sh["examples"][g]:
+                with st.expander(f"{ex['sample_id']} · {ex['why_selected']} · simulated {ex['simulated_label']} "
+                                 f"({ex['simulated_score']}) · predicted {ex['predicted_label']} "
+                                 f"(P(good) {ex['prob_good']}, score {ex['predicted_score']})"):
+                    st.write(ex["plain_language_summary"])
+                    st.json({k: ex[k] for k in ("classifier_top_towards_good", "classifier_top_towards_bad",
+                                                "regressor_top_raising", "regressor_top_lowering")},
+                            expanded=False)
+        else:
+            st.write(badge(data.UNAVAILABLE), "No SHAP results for this experiment.")
 
 else:
     st.subheader("Monitoring history")

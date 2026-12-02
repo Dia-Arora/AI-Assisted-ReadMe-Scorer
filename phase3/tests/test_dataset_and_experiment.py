@@ -13,11 +13,36 @@ from phase3.pipeline import drift_experiment as dx
 from phase3.tests.conftest import ROOT, needs_models
 
 
-def test_dataset_not_configured_by_default():
-    assert di.load_config()["path"] is None
+def _unconnected_config(tmp_path):
+    """The project config with path: null (how it shipped before the synthetic dataset
+    was connected). The not-configured behaviour must keep working for any config."""
+    raw = yaml.safe_load(di.CONFIG.read_text())
+    raw["dataset"]["path"] = None
+    p = tmp_path / "unconnected.yaml"
+    p.write_text(yaml.safe_dump(raw))
+    return p
+
+
+def test_dataset_not_configured(tmp_path):
+    # Changed on 2026-12-02: the project config is now connected to the synthetic dataset
+    # (see test_project_config_points_to_simulated_dataset), so the not-configured
+    # behaviour is checked on a config with path: null instead of the project config.
+    cfg = _unconnected_config(tmp_path)
+    assert di.load_config(cfg)["path"] is None
     with pytest.raises(di.DatasetNotConfigured, match="not connected"):
-        di.load_dataset()
-    assert di.main(["validate"]) == 2
+        di.load_dataset(config_path=cfg)
+    assert di.main(["validate", "--config", str(cfg)]) == 2
+
+
+def test_project_config_points_to_simulated_dataset():
+    cfg = di.load_config()
+    assert cfg["path"] == "data/synthetic/production_synthetic_v1.csv"
+    assert "synthetic_simulated" in cfg["label_source_values"]
+    if (ROOT / cfg["path"]).exists():
+        ds = di.load_dataset()
+        assert len(ds.frame) == 1000 and ds.frame.is_simulated_label.all()
+        assert set(ds.frame.label_source) == {"synthetic_simulated"}
+        assert {"drift_type", "drift_variant", "generation_seed"} <= set(ds.frame.columns)
 
 
 def _real_rows(n=30):
@@ -104,6 +129,6 @@ def test_estimated_vs_actual_table():
     assert abs(t.difference.iloc[0] - 0.02) < 1e-9
 
 
-def test_experiment_requires_dataset():
+def test_experiment_requires_dataset(tmp_path):
     with pytest.raises(di.DatasetNotConfigured):
-        dx.score_dataset("should-not-run")
+        dx.score_dataset("should-not-run", config_path=_unconnected_config(tmp_path))
