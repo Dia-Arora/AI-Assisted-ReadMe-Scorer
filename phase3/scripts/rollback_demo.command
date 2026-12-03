@@ -5,7 +5,8 @@
 # (phase3/outputs/rollback_demo/, a copy - the project's mlflow.db is never changed) and
 # opens the admin page in your browser. Close the Terminal window (or press Ctrl+C) to stop.
 #
-# Start again from scratch:   RESET=1 ./phase3/scripts/rollback_demo.command
+# Every start rebuilds a FRESH demo copy (version 2 in use, ready to roll back to version 1).
+# Keep the previous demo copy and its records instead:   KEEP=1 ./phase3/scripts/rollback_demo.command
 set -e
 cd "$(dirname "$0")/../.."
 ROOT="$(pwd)"
@@ -20,10 +21,10 @@ fi
 source .venv/bin/activate
 export MLFLOW_DISABLE_AGENT_HINT=1
 
-if [ "${RESET:-0}" = "1" ]; then
-  python phase3/scripts/rollback_demo.py --reset
-else
+if [ "${KEEP:-0}" = "1" ]; then
   python phase3/scripts/rollback_demo.py
+else
+  python phase3/scripts/rollback_demo.py --reset
 fi
 
 # Fresh random tokens for this session only (never written to the repository).
@@ -42,7 +43,7 @@ export PHASE3_AUDITOR_TOKENS="Auditor=$AUDITOR_TOKEN"
 
 echo
 echo "================================================================"
-echo " Rollback demo  -  http://127.0.0.1:$PORT/ui/#/admin/governance/versions"
+echo " Rollback demo  -  http://127.0.0.1:$PORT/ui/#/admin/rollback"
 echo
 echo " Administrator token (can roll back): $ADMIN_TOKEN"
 echo " Auditor token (read only):           $AUDITOR_TOKEN"
@@ -52,5 +53,5 @@ echo " Close this window to stop the demo."
 echo "================================================================"
 echo
 
-(sleep 6 && open "http://127.0.0.1:$PORT/ui/#/admin/governance/versions") &
+(sleep 6 && open "http://127.0.0.1:$PORT/ui/#/admin/rollback") &
 exec uvicorn main:app --app-dir phase2/app/backend --host 127.0.0.1 --port $PORT

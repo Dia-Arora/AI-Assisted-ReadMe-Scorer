@@ -82,7 +82,8 @@ COPY phase2/model_checksums.json phase2/model_checksums.json
 COPY phase2/src/p2common.py phase2/src/safe_predict.py phase2/src/samples.py phase2/src/
 COPY phase2/app/backend/main.py phase2/app/backend/service.py phase2/app/backend/
 COPY phase2/app/improvement_suggestions.py phase2/app/improvement_suggestions.py
-COPY phase2/app/frontend/index.html phase2/app/frontend/app.js phase2/app/frontend/styles.css phase2/app/frontend/
+COPY phase2/app/frontend/index.html phase2/app/frontend/styles.css phase2/app/frontend/
+COPY phase2/app/frontend/js/ phase2/app/frontend/js/
 COPY phase2/deploy/check_container.py phase2/deploy/check_container.py
 # Phase 3 runtime: prediction/audit logging, /metrics, /feedback (phase3/core/integration.py).
 # SHAP, NannyML and Streamlit are NOT installed in the image (offline tools).

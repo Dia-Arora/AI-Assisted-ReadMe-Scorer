@@ -1,4 +1,5 @@
-/* Control Centre sections 01-05 in plain English: about, data, models, experiments, app status.
+/* Control Centre sections 1-4: Problem Statement; Data Collection, Cleaning, Processing and
+   EDA; Feature Engineering; Model Comparisons, Selection and Evaluation (incl. MLflow).
    Short sentences on top; technical tables sit behind "More details". */
 (function () {
   const RQA = window.RQA;
@@ -7,10 +8,10 @@
   const S = (RQA.AdminSections = RQA.AdminSections || {});
   const { Panel, Stats, Table, Async, Bars, KV, Markdown, Figure, Empty, More, Status, when } = RQA;
 
-  const Head = ({ meta }) => html`<${RQA.SectionHead} n=${meta.n} title=${meta.title} lede=${meta.lede} />`;
+  const Head = RQA.Head;
 
-  // ================================================================== 01 about the project
-  S.overview = function Overview({ meta }) {
+  // ================================================================== 1 Problem Statement
+  S.problem = function Problem({ meta }) {
     const q = RQA.useAdmin("/admin/overview");
     return html`
       <${Head} meta=${meta} />
@@ -28,9 +29,23 @@
             { k: "Good or bad: right", v: fmt.pct(c.accuracy, 0), n: `on ${fmt.int(tm.n_test)} READMEs it had never seen` },
             { k: "Score: off by", v: fmt.n(r.mae, 1) + " pts", n: "on average, out of 100" },
             { k: "Pass mark", v: d.threshold, n: `unsure between ${d.borderline_band[0]} and ${d.borderline_band[1]}` },
-            { k: "Things recorded", v: fmt.int(cnt.audit_events), n: "see “What happened?”" },
+            { k: "Actions recorded", v: fmt.int(cnt.audit_events), n: "see 12. Auditing" },
           ]} />`;
       }}<//>
+
+      <h3 class="h-plain">What the labels mean</h3>
+      <div class="label-grid">
+        <div><${RQA.Source} kind="deployed" /><br />Runs online now: the public app on Render (main branch), or GitHub Actions.</div>
+        <div><${RQA.Source} kind="local" /><br />Runs only on this computer, like this Control Centre.</div>
+        <div><${RQA.Source} kind="simulated" /><br />Made-up READMEs or traffic. Never real users.</div>
+        <div><${RQA.Source} kind="demo" /><br />A separate copy of the model registry, made to show rollback.</div>
+      </div>
+      <${More} label="What runs where">
+        <p class="small">The public app on Render runs the <strong>main</strong> branch. That already includes the Phase 3 code: it scores READMEs,
+          records each score, and answers <code>/metrics</code> and <code>/model/active</code>. Its admin pages are switched off (no access codes are set there),
+          and its records are wiped on every update. So everything in this Control Centre is read from this computer.</p>
+        <p class="small">The real model registry has only version 1 of each model, not approved. Versions 1, 2 and 3 exist only in the DEMO registry.</p>
+      <//>
 
       <h3 class="h-plain">How it fits together</h3>
       <div class="flow simple">
@@ -60,7 +75,7 @@
           <div><div class="eyebrow">Model A</div>
             <div class="big">Version ${sv.classifier_version || "–"}</div>
             <p class="small" style=${{ margin: "6px 0 0" }}>${p.version != null && p.approved ? "Approved and officially in use." : "Ready, but not approved by a person yet."}</p></div>
-          <a class="btn secondary small" href="#/admin/governance/versions">See all versions →</a>
+          <a class="btn secondary small" href="#/admin/models">See all versions →</a>
         </div>
         <${More}><${KV} items=${[["Exact version", sv.model_version], ["Loaded", when(sv.loaded_at)],
           ["Comes from", sv.source === "registry" ? "the MLflow model store, label @" + sv.alias : "model files on disk"]]} />
@@ -113,8 +128,8 @@
             <div key=${h.commit}><span class="tiny muted">${h.date}</span> ${h.subject}</div>`)}</div>`}
           <${More}><${DvcDetails} dvc=${d.dvc} checks=${d.pipeline_checks} /><//>
 
-          ${d.synthetic && html`<div class="notice sim" style=${{ marginTop: "24px" }}><strong>Practice data.</strong> We also made ${fmt.int(d.synthetic.n_rows)} READMEs
-            ourselves to test our health checks (section 06). They are not real, and they are never used to teach the model.</div>`}`;
+          ${d.synthetic && html`<div class="notice sim" style=${{ marginTop: "24px" }}><strong>SIMULATED data.</strong> We also made ${fmt.int(d.synthetic.n_rows)} READMEs
+            ourselves to test drift detection (section 9). They are SIMULATED, and they are never used to train the model.</div>`}`;
       }}<//>`;
   };
 
@@ -140,7 +155,7 @@
         <span class="mark">${c.passed ? "✓" : "✕"}</span>${fmt.words(c.check)}</li>`)}</ul>`}`;
   }
 
-  // ================================================================== 03 models we tried
+  // ================================================================== 4 Model Comparisons, Selection and Evaluation
   function bestPer(rows, metric, higher) {
     const by = {};
     (rows || []).forEach((r) => {
@@ -156,10 +171,9 @@
     tfidf_structure_logreg: "Logistic Regression (words + layout)", tfidf_structure_ridge: "Ridge (words + layout)" };
   const nice = (a) => NICE[a] || a;
 
-  S.development = function Development({ meta }) {
+  function Comparison() {
     const q = RQA.useAdmin("/admin/development");
     return html`
-      <${Head} meta=${meta} />
       <${Async} q=${q} what="Models">${(d) => {
         const cls = bestPer(d.classification_candidates, "val_f1_macro", true);
         const reg = bestPer(d.regression_candidates, "val_mae", false);
@@ -198,14 +212,18 @@
           </div>
           <p class="small">61 is the middle score of the READMEs we learned from. Scores between 56 and 66 are marked as <em>borderline</em>, because a small change could flip them.</p>
 
-          <h3 class="h-plain">Ideas that did not beat Model A</h3>
-          <div class="idea-list">${d.other_experiments.map((e) => html`<div key=${e.experiment} class="idea">
+          ${d.other_experiments[0] && html`<h3 class="h-plain">Model A vs Model B</h3>
+            <p class="small muted">Model B is Model A plus facts about the GitHub project (stars, language…). Same final-test READMEs.</p>
+            <${ABTable} rows=${d.other_experiments[0].rows} />`}
+
+          <h3 class="h-plain">Other experiments</h3>
+          <div class="idea-list">${d.other_experiments.slice(1).map((e) => html`<div key=${e.experiment} class="idea">
             <strong>${e.experiment}</strong><${Status} s="no">Not better<//>
             <${More} label="See the numbers"><${Table} columns=${[{ key: "task", label: "Task" }, { key: "model", label: "Model", strong: true },
               { label: "Good/bad score (F1)", right: true, render: (r) => fmt.n(r.test_f1_macro, 3) }, { label: "Average mistake (MAE)", right: true, render: (r) => fmt.n(r.test_mae, 2) }]}
               rows=${e.rows} rowClass=${(r) => (r.model === "Model A" ? "hl" : "")} /><//>
           </div>`)}</div>
-          <p class="small muted">Each change was compared on the same test READMEs. None was clearly better, so we kept the simpler Model A.</p>
+          <p class="small muted">Each idea was compared on the same test READMEs. None was clearly better, so we kept the simpler Model A.</p>
 
           <${More} label="All final results and charts">
             <${Table} columns=${[{ key: "task", label: "Task", strong: true }, { key: "split", label: "Data" },
@@ -215,23 +233,78 @@
             ${d.figures.length > 0 && html`<div class="grid-3" style=${{ marginTop: "16px" }}>${d.figures.map((f) => html`<${Figure} key=${f} name=${f} caption=${fmt.title(f.split("/")[1].replace(".png", ""))} />`)}</div>`}
           <//>`;
       }}<//>`;
+  }
+
+  function ABTable({ rows }) {
+    const pick = (task, a) => rows.filter((r) => r.task === task && (a ? r.model === "Model A" : r.model !== "Model A"))[0] || {};
+    const cA = pick("classification", true), cB = pick("classification", false), rA = pick("regression", true), rB = pick("regression", false);
+    const better = (x, y, higher) => (x == null || y == null ? null : higher ? x >= y : x <= y);
+    const cell = (v, d, win) => html`<td class=${win ? "same" : ""} style=${{ textAlign: "right" }}>${fmt.n(v, d)}${win ? " ✓" : ""}</td>`;
+    return html`<div class="table-wrap"><table class="cmp-table"><thead><tr><th></th><th style=${{ textAlign: "right" }}>Model A</th><th style=${{ textAlign: "right" }}>Model B</th></tr></thead><tbody>
+      <tr><td>Good or Bad: F1 (higher is better)</td>${cell(cA.test_f1_macro, 3, better(cA.test_f1_macro, cB.test_f1_macro, true))}${cell(cB.test_f1_macro, 3, better(cB.test_f1_macro, cA.test_f1_macro, true))}</tr>
+      <tr><td>Score: average mistake, MAE (lower is better)</td>${cell(rA.test_mae, 2, better(rA.test_mae, rB.test_mae, false))}${cell(rB.test_mae, 2, better(rB.test_mae, rA.test_mae, false))}</tr>
+      <tr><td class="small muted">Extra input used by Model B</td><td></td><td class="small muted" style=${{ textAlign: "right" }}>${[cB.model, rB.model].filter(Boolean).join(" · ")}</td></tr>
+    </tbody></table></div>
+    <p class="small">Decision: <strong>keep Model A</strong>. Model B needs extra project facts that a pasted README does not have, and it was not clearly better.</p>`;
+  }
+
+  S.models = function Models({ meta }) {
+    return html`
+      <${Head} meta=${meta} />
+      <${Comparison} />
+      <h3 class="h-plain" id="registry">MLflow model registry</h3>
+      <p class="small">MLflow keeps every saved version of our two models: the <strong>classifier</strong> (Good or Bad) and the <strong>regressor</strong> (score out of 100).
+        An <em>alias</em> is a name tag on a version, like <span class="alias">@candidate</span> or <span class="alias production">@production</span>.</p>
+      <${Registries} />
+      <h3 class="h-plain">MLflow experiment runs</h3>
+      <${Runs} />`;
   };
 
-  // ================================================================== 04 experiment results
-  S.tracking = function Tracking({ meta }) {
+  // Both registries side by side: this server's, and the other one (project <-> DEMO).
+  function Registries() {
+    const q = RQA.useAdmin("/admin/registries");
+    return html`<${Async} q=${q} what="Model registries">${(d) => html`${d.registries.map((r) => html`
+      <section class="panel" key=${r.role}>
+        <div class="panel-head"><div class="titles"><h3>${r.kind === "demo" ? "DEMO registry" : "Real project registry"}</h3>
+          <div class="sub">${r.role === "this_server" ? "Used by this server now" : "Not used by this server. Read-only."} · <code>${r.file}</code></div></div>
+          <div class="tools"><${RQA.Source} kind=${r.kind === "demo" ? "demo" : "local"} /></div></div>
+        <div class="panel-body">${!r.available ? html`<${Empty}>Not found on this computer.<//>` : html`
+          <div class="reg-grid">${r.models.map((m) => html`<div class="reg-model" key=${m.name}>
+            <h4>${/classifier/.test(m.name) ? "Classifier (Good or Bad)" : "Regressor (score)"}</h4>
+            <div class="tiny muted" style=${{ marginBottom: "6px" }}><code>${m.name}</code></div>
+            ${m.versions.map((v) => html`<div class="vrow" key=${v.version}>
+              <span class="v">v${v.version}</span>
+              <span>${v.aliases.map((a) => html`<span key=${a} class=${"alias " + a}>@${a}</span>`)}
+                <div class="tiny muted">created ${when(v.created_at)}${v.approved_at ? " · approved " + when(v.approved_at) : ""}${v.approved_by ? " by " + v.approved_by : ""}</div></span>
+              <span>${v.approval_status === "approved" ? html`<${Status} s="yes">Approved<//>` : v.approval_status === "rejected" ? html`<${Status} s="problem">Rejected<//>` : html`<${Status} s="waiting">Not approved<//>`}</span>
+            </div>`)}
+          </div>`)}</div>
+          <${More} label="Version history and tags"><${Table} columns=${[
+            { label: "Model", render: (v) => (/classifier/.test(v.name) ? "Classifier" : "Regressor") }, { label: "Version", render: (v) => "v" + v.version },
+            { label: "Created", render: (v) => when(v.created_at) }, { label: "Aliases", render: (v) => v.aliases.map((a) => "@" + a).join(", ") || "–" },
+            { label: "Approval", render: (v) => v.approval_status || "not approved" }, { label: "Reason", render: (v) => html`<span class="tiny">${v.approval_reason || v.demo_note || "–"}</span>` },
+            { label: "Test result", render: (v) => v.phase1_test_f1_macro ? "F1 " + v.phase1_test_f1_macro : v.phase1_test_mae ? "MAE " + v.phase1_test_mae : "–" },
+            { label: "File MD5", render: (v) => html`<code class="tiny">${fmt.short(v.model_file_md5, 10)}</code>` }]}
+            rows=${r.models.flatMap((m) => m.versions.map((v) => ({ ...v, name: m.name })))} /><//>`}
+        </div>
+      </section>`)}
+      <p class="small muted">Approving a version is done on purpose outside the website, by a named person with a written reason (see 14. Rollback, More details).</p>`}<//>`;
+  }
+
+  // MLflow experiment runs (was section "Experiment results")
+  function Runs() {
     const q = RQA.useAdmin("/admin/mlflow");
     const ctx = RQA.useAuth().env || {};
     const [exp, setExp] = useState(null);
     return html`
-      <${Head} meta=${meta} />
-      <p class="small">Every time we trained a model, <strong>MLflow</strong> saved its settings and results, like a lab notebook. These are the real entries.</p>
+      <p class="small">Every training run saved its settings and results in MLflow, like a lab notebook. These are the real entries.</p>
       <${Async} q=${q} what="Experiment results">${(d) => {
         const cur = d.experiments.find((e) => e.experiment_id === exp) || d.experiments[d.experiments.length - 1];
         const metricKeys = cur ? [...new Set(cur.runs.flatMap((r) => Object.keys(r.metrics)))].filter((k) => /^(val|test)_(f1_macro|mae|accuracy)$/.test(k)).slice(0, 3) : [];
         const runs = d.experiments.reduce((a, e) => a + e.n_runs_shown, 0);
         return html`
           <${Stats} items=${[{ k: "Experiments", v: d.experiments.length }, { k: "Training runs", v: fmt.int(runs) },
-            { k: "Saved model versions", v: d.registered_models.reduce((a, m) => a + m.versions.length, 0) / Math.max(1, d.registered_models.length), n: "each has a Good/Bad part and a score part" }]} />
+            { k: "Registered models", v: d.registered_models.length, n: "classifier + regressor" }]} />
           <div class="exp-pick">${d.experiments.map((e) => html`<button key=${e.experiment_id} class=${"chip-btn" + (cur && cur.experiment_id === e.experiment_id ? " on" : "")}
             onClick=${() => setExp(e.experiment_id)}>${e.name} <span class="muted">(${e.n_runs_shown})</span></button>`)}</div>
           ${cur ? html`<${Table} max=${40} columns=${[
@@ -240,7 +313,7 @@
             ...metricKeys.map((k) => ({ label: k.replace("val_", "tuning ").replace("test_", "test ").replace("f1_macro", "F1").replace("mae", "mistake (MAE)"), right: true, render: (r) => fmt.n(r.metrics[k], 3) }))]}
             rows=${cur.runs} />` : html`<${Empty}>No experiments.<//>`}
           <${More}>
-            <p class="small">Model store: <code>${d.tracking_uri}</code>${ctx.mode === "demo" ? " (demo copy)" : ""}</p>
+            <p class="small">Model store: <code>${d.tracking_uri}</code>${ctx.mode === "demo" ? " (DEMO registry)" : ""}</p>
             ${d.registered_models.map((m) => html`<p class="small" key=${m.name}><strong>${m.name}</strong>: ${m.versions.length} version(s); labels
               ${Object.entries(m.aliases).map(([a, v]) => `@${a} → v${v}`).join(", ") || "none"}</p>`)}
             ${d.excluded_experiments.length > 0 && html`<p class="tiny muted">Not shown: ${d.excluded_experiments.map((e) => `${e.name} (${e.why})`).join("; ")}.</p>`}
@@ -248,63 +321,65 @@
               <a href=${(ctx.links || {}).mlflow_local} target="_blank" rel="noopener">${(ctx.links || {}).mlflow_local}</a>.</p>
           <//>`;
       }}<//>`;
-  };
+  }
 
-  // ================================================================== 05 is the app running?
-  S.delivery = function Delivery({ meta }) {
-    const q = RQA.useAdmin("/admin/delivery");
-    const health = RQA.usePublic("/health");
-    const links = (RQA.useAuth().env || {}).links || {};
-    const ok = health.data && health.data.status === "ok" && health.data.models_loaded;
+  // ================================================================== 3 Feature Engineering
+  S.features = function Features({ meta }) {
+    const q = RQA.useAdmin("/admin/features");
     return html`
       <${Head} meta=${meta} />
-      <div class=${"big-status " + (health.loading ? "" : ok ? "good" : "bad")}>
-        <span class="dot"></span>
-        <div><div class="big">${health.loading ? "Checking…" : ok ? "Yes, it is running" : "No, there is a problem"}</div>
-          <div class="small muted">${health.error ? health.error.message : ok ? "The app answered just now and the model is loaded." : ""}</div></div>
-        <button class="btn quiet small" onClick=${health.reload}>Check again</button>
-      </div>
-
-      <h3 class="h-plain">Where it lives</h3>
-      <div class="grid-2">
-        <div class="plain-card"><h4>Online</h4><p class="small">Anyone can use it here (it may take a minute to wake up):</p>
-          <a class="btn secondary small" href=${links.render} target="_blank" rel="noopener">Open the online app ↗</a></div>
-        <div class="plain-card"><h4>The code</h4><p class="small">All code is on GitHub. Every change is tested automatically.</p>
-          <a class="btn secondary small" href=${links.github_actions} target="_blank" rel="noopener">See the automatic checks ↗</a></div>
-      </div>
-
-      <h3 class="h-plain">Our tests</h3>
-      <${Async} q=${q} what="Tests">${(d) => {
-        const t = d.latest_test_run;
-        if (!t) return html`<${Empty} title="No recorded test run">Run <code>python scripts/run_all_tests.py</code>.<//>`;
-        const passed = t.suites.reduce((a, s) => a + s.passed, 0), failed = t.suites.reduce((a, s) => a + s.failed + s.errors, 0);
+      <${Async} q=${q} what="Features">${(d) => {
+        const share = d.group_share || {};
+        const imp = (d.importance.regressor || []).slice(0, 10);
         return html`
-          <div class=${"big-status " + (failed ? "bad" : "good")}><span class="dot"></span>
-            <div><div class="big">${fmt.int(passed)} tests passed${failed ? `, ${failed} failed` : ""}</div>
-              <div class="small muted">Last full run ${when(t.finished_at)}</div></div></div>
-          <${More}><${Table} columns=${[{ key: "suite", label: "Part", strong: true }, { label: "Passed", right: true, render: (r) => r.passed },
-            { label: "Failed", right: true, render: (r) => r.failed }, { label: "Expected to fail", right: true, render: (r) => r.xfailed }]} rows=${t.suites} />
-            <p class="tiny muted">Version <code>${t.code_version}</code>. ${t.note || ""}</p><//>`;
-      }}<//>
-
-      <h3 class="h-plain">How a request travels</h3>
-      <div class="flow simple">
-        <div class="step"><b>Website</b>you paste a README</div>
-        <div class="step"><b>Server</b>checks it is valid text</div>
-        <div class="step"><b>Model A</b>scores it</div>
-        <div class="step"><b>Records</b>saves the score, never the text</div>
-      </div>
-      <${Async} q=${q} what="Technical details">${(d) => html`<${More}>
-        <div class="sub-h">Server addresses (API)</div>
-        <${Table} columns=${[{ label: "Address", render: (r) => html`<code>${r.methods.join(",")} ${r.path}</code>` },
-          { label: "Who can use it", render: (r) => r.auth === "public" ? "Everyone" : r.auth === "admin token" ? "Administrators" : "Administrators and auditors" },
-          { key: "summary", label: "What it does" }]} rows=${d.endpoints} />
-        <div class="sub-h">Packaging (Docker)</div>
-        ${d.docker.map((x) => html`<div class="small" key=${x.path}>${x.exists ? "✓" : "✕"} <code>${x.path}</code></div>`)}
-        ${d.render && html`<div class="sub-h">Online hosting (Render)</div><${KV} items=${[["Service", `${d.render.name} · ${d.render.plan} plan · ${d.render.region}`],
-          ["Updates from", "branch " + d.render.branch], ["Health address", d.render.healthCheckPath]]} />`}
-        ${d.workflow && html`<div class="sub-h">Automatic checks (${d.workflow.name})</div>${d.workflow.jobs.map((j) => html`<p class="small" key=${j.id}><strong>${j.name}:</strong> ${j.steps.join(" → ")}</p>`)}`}
-        <p class="small">Full API documentation: <a href="/docs" target="_blank" rel="noopener">/docs</a></p>
-      <//>`}<//>`;
+          <${Stats} items=${[
+            { k: "Word features", v: fmt.int(d.tfidf.vocabulary_size.classifier), n: "words and 2-word phrases (TF-IDF)" },
+            { k: "Layout features", v: d.structure_features.length, n: "counts like headings and code blocks" },
+            { k: "Score decided by layout", v: fmt.pct((share.regressor || {}).structure, 0), n: `words ${fmt.pct((share.regressor || {}).words_and_phrases, 0)}` },
+            { k: "Good/Bad decided by layout", v: fmt.pct((share.classifier || {}).structure, 0), n: `words ${fmt.pct((share.classifier || {}).words_and_phrases, 0)}` },
+          ]} />
+          <div class="flow simple">${d.steps.map((t, i) => html`<div class="step" key=${i}><b>${i + 1}</b>${t}</div>`)}</div>
+          <${TryFeatures} />
+          <h3 class="h-plain">Which features matter most for the score</h3>
+          <p class="small muted">Average effect on the score, in points (SHAP on the validation READMEs).</p>
+          <${Bars} digits=${2} unit=" pts" items=${imp.map((r) => ({ label: r.name, value: r.mean_abs_shap, hl: r.group === "structure", alt: r.group !== "structure" }))} />
+          <p class="tiny muted">Burgundy: layout features. Blue: words.</p>
+          <${More}>
+            <${KV} items=${[["Word settings (TF-IDF)", `1- and 2-word phrases, seen in at least ${d.tfidf.min_df} READMEs, top ${fmt.int(d.tfidf.max_features)}, lower case, sublinear counts`],
+              ["Layout settings", "14 counts, log(1 + x), then standardised (StandardScaler)"],
+              ["Fitted on", "training READMEs only (checked: no leakage)"], ["Code", html`<code>${d.code}</code>`]]} />
+            <div class="sub-h">The 14 layout features</div>
+            <div class="term-cloud">${d.structure_features.map((f) => html`<span key=${f.key} title=${f.key}>${f.name}</span>`)}</div>
+          <//>`;
+      }}<//>`;
   };
+
+  function TryFeatures() {
+    const auth = RQA.useAuth();
+    const [text, setText] = useState("");
+    const [res, setRes] = useState(null);
+    const [err, setErr] = useState(null);
+    const [busy, setBusy] = useState(false);
+    async function run() {
+      setBusy(true); setErr(null); setRes(null);
+      try {
+        setRes(await RQA.api("/admin/features/try", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Token": auth.token }, body: JSON.stringify({ text }) }));
+      } catch (e) { setErr(e.message); } finally { setBusy(false); }
+    }
+    return html`<div class="try">
+      <h3 class="h-plain" style=${{ marginTop: 0 }}>Try it: see the features of a README</h3>
+      <textarea class="code" style=${{ minHeight: "110px" }} value=${text} onChange=${(e) => setText(e.target.value)} placeholder="Paste a README here"></textarea>
+      <div class="toolbar" style=${{ marginTop: "10px" }}>
+        <button class="btn primary small" disabled=${!text.trim() || busy} onClick=${run}>${busy ? "Working…" : "Show the features"}</button>
+        <button class="btn quiet small" onClick=${() => setText(RQA.SAMPLE_README || "")}>Use an example</button>
+        <span class="tiny muted">Nothing is saved.</span></div>
+      ${err && html`<div class="notice error">${err}</div>`}
+      ${res && html`
+        <div class="sub-h">Layout features (14)</div>
+        <div class="feat-grid">${res.structure.map((f) => html`<div key=${f.key}><span>${f.name}</span><b>${f.key.startsWith("has_") ? (f.value ? "Yes" : "No") : fmt.int(f.value)}</b></div>`)}</div>
+        <div class="sub-h">Strongest word features (${fmt.int(res.tfidf_nonzero)} of ${fmt.int(res.vocabulary_size)} used)</div>
+        <div class="term-cloud">${res.tfidf_terms.map((t) => html`<span key=${t.term}>${t.term} <span class="tiny muted">${fmt.n(t.weight, 2)}</span></span>`)}</div>`}
+    </div>`;
+  }
+
 })();

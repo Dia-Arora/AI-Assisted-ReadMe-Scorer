@@ -20,6 +20,16 @@ write-like action, rollback, stays in admin_api.py (POST /admin/rollback, admin 
   GET /admin/governance-docs         10 model card, governance procedure, risk register
   GET /admin/lifecycle/stages        model lifecycle: what really happened at each stage
   GET /admin/figures/{group}/{name}  allow-listed report figures (PNG/JPG)
+  GET /admin/features                Feature Engineering: TF-IDF + 14 structure features
+  POST /admin/features/try           the features of one README (nothing stored)
+  POST /admin/reproducibility/run    Run A vs Run B: models loaded twice, same README
+                                        (nothing stored except a reproducibility_check
+                                        audit event with the input hash, never the text)
+  GET /admin/registries              this server's MLflow registry and the other one
+                                        (project <-> DEMO), read-only
+  GET /admin/app-metrics             Prometheus snapshot, SIMULATED 1,000-request run,
+                                        recent Python log lines
+  GET /admin/deployment/check        asks the public Render app for /health etc.
 """
 import csv
 import io
@@ -29,11 +39,16 @@ from typing import Optional
 
 from fastapi import Header, Query
 from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel
 
 from . import control_centre as cc
 from . import model_registry as mr
 
 log = logging.getLogger("phase3.control_centre")
+
+
+class TextIn(BaseModel):
+    text: str
 
 
 def install_control_centre_routes(app, integration, check, model_active, identify):
@@ -50,6 +65,13 @@ def install_control_centre_routes(app, integration, check, model_active, identif
             log.exception("control centre data unavailable")
             return JSONResponse(status_code=503, content={"error": {
                 "code": "unavailable", "message": f"{type(e).__name__}: {e}"[:300]}})
+
+    ring = cc.RingLogHandler()
+    plog = logging.getLogger("phase3")
+    if not any(isinstance(h, cc.RingLogHandler) for h in plog.handlers):
+        plog.addHandler(ring)
+    else:
+        ring = next(h for h in plog.handlers if isinstance(h, cc.RingLogHandler))
 
     def shap_available():
         return any(getattr(r, "path", None) == "/explain" for r in app.routes)
@@ -123,7 +145,72 @@ def install_control_centre_routes(app, integration, check, model_active, identif
     def cc_reproducibility(x_admin_token: Optional[str] = Header(None)):
         if (e := check(x_admin_token)) is not None:
             return e
-        return guarded(cc.reproducibility)
+        return guarded(lambda: {**cc.reproducibility(),
+                                "historical": cc.historical_registry_check()})
+
+    @app.post("/admin/reproducibility/run", summary="Run A vs Run B: load the models twice "
+                                                    "and score the same README")
+    def cc_repro_run(body: TextIn, x_admin_token: Optional[str] = Header(None)):
+        if (e := check(x_admin_token)) is not None:
+            return e
+
+        def build():
+            res = cc.run_pair(service, body.text)
+            if not res.get("ok"):
+                return JSONResponse(status_code=422, content={"error": {
+                    "code": "input_rejected", "message": res.get("reason")}})
+            name, _ = identify(x_admin_token)
+            from .audit import record_event
+            try:
+                ev = record_event(
+                    "reproducibility_check", name, store=store(), actor_type="user",
+                    record_ref="POST /admin/reproducibility/run",
+                    action="Run A vs Run B: " + ("MATCH" if res["match"] else "MISMATCH"),
+                    details={"match": res["match"], "input_sha256": res["input_sha256"],
+                             "versions": res["runs"][0]["versions"],
+                             "model_source": res["runs"][0]["model_source"]})
+                res["audit_event_id"] = ev
+            except Exception:
+                log.exception("could not record the reproducibility audit event")
+            return res
+        return guarded(build)
+
+    @app.get("/admin/features", summary="Feature engineering of Model A")
+    def cc_features(x_admin_token: Optional[str] = Header(None)):
+        if (e := check(x_admin_token)) is not None:
+            return e
+        return guarded(cc.feature_engineering)
+
+    @app.post("/admin/features/try", summary="Features of one README (nothing stored)")
+    def cc_features_try(body: TextIn, x_admin_token: Optional[str] = Header(None)):
+        if (e := check(x_admin_token)) is not None:
+            return e
+
+        def build():
+            res = cc.feature_breakdown(body.text)
+            if not res.get("ok"):
+                return JSONResponse(status_code=422, content={"error": {
+                    "code": "input_rejected", "message": res.get("reason")}})
+            return res
+        return guarded(build)
+
+    @app.get("/admin/registries", summary="MLflow registries (this server's and the other)")
+    def cc_registries(x_admin_token: Optional[str] = Header(None)):
+        if (e := check(x_admin_token)) is not None:
+            return e
+        return guarded(lambda: cc.registries(cc.environment(service.info)))
+
+    @app.get("/admin/app-metrics", summary="Prometheus metrics, simulated traffic, logs")
+    def cc_app_metrics(x_admin_token: Optional[str] = Header(None)):
+        if (e := check(x_admin_token)) is not None:
+            return e
+        return guarded(lambda: cc.app_metrics(integration.metrics, ring))
+
+    @app.get("/admin/deployment/check", summary="Check the public Render app now")
+    def cc_render_check(x_admin_token: Optional[str] = Header(None)):
+        if (e := check(x_admin_token)) is not None:
+            return e
+        return guarded(cc.render_check)
 
     @app.get("/admin/export/{kind}", summary="Control Centre 09: export audit or prediction "
                                              "records (CSV or JSON, no README text)")

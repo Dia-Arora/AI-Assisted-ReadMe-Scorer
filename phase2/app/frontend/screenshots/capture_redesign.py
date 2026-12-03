@@ -28,9 +28,8 @@ OUT = ROOT / "docs" / "screenshots" / "frontend_redesign"
 EXAMPLES = ROOT / "phase2" / "app" / "backend" / "examples"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT = 9334
-SECTIONS = ["overview", "data", "development", "tracking", "delivery", "monitoring",
-            "explainability", "feedback", "audit", "governance", "governance/history",
-            "governance/versions", "governance/records", "governance/journey"]
+SECTIONS = ["problem", "data", "features", "models", "risk", "cicd", "docker", "deployment",
+            "drift", "metrics", "reproducibility", "auditing", "traceability", "rollback"]
 
 
 class Page:
@@ -91,7 +90,7 @@ class Page:
         self.viewport(self.width, 900 if not mobile else 844, mobile)
         print("saved", name)
 
-    def sign_in(self, base, token, section="overview"):
+    def sign_in(self, base, token, section="problem"):
         self.call("Page.navigate", url="about:blank")   # fresh page: token lives in memory only
         time.sleep(0.3)
         self.go(f"{base}/ui/#/admin/{section}", "!!document.querySelector('#tok')")
@@ -154,53 +153,77 @@ def main():
         p.shot("03_public_how_it_works")
 
         # ---------------------------------------------------------------- control centre
-        p.go(base + "/ui/#/admin/overview", "!!document.querySelector('#tok')")
+        p.go(base + "/ui/#/admin/problem", "!!document.querySelector('#tok')")
         p.shot("04_admin_sign_in", full=False)
         p.sign_in(base, token)
+        click = "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === %s).click()"
         for i, sid in enumerate(SECTIONS, start=1):
             p.section(base, sid)
-            if sid == "governance/records":       # open the proof of a "partly" question
-                p.js("document.querySelectorAll('.question button.link')[3].click()")
-            if sid == "governance/history":
+            if sid in ("features", "reproducibility", "traceability"):
+                p.js(click % json.dumps("Use an example"))
+                time.sleep(0.3)
+                p.js(click % json.dumps({"features": "Show the features", "reproducibility": "Run A and Run B",
+                                         "traceability": "Score and trace"}[sid]))
+                p.wait_for({"features": "!!document.querySelector('.feat-grid')",
+                            "reproducibility": "!!document.querySelector('.verdict-banner')",
+                            "traceability": "!!document.querySelector('tr.trace-hl')"}[sid], timeout=60)
+            if sid == "risk":
+                for label in ("Empty README", "Only symbols", "One line", "Our example README"):
+                    p.js(click % json.dumps(label))
+                    time.sleep(1.2)
+            if sid == "deployment":
+                p.js(click % json.dumps("Check it now"))
+                p.wait_for("/Running|Not answering|Error/.test(document.querySelector('.plain-card').innerText)"
+                           " && !/Asking Render/.test(document.body.innerText)", timeout=240)
+            if sid == "auditing":
                 p.js("document.querySelector('button.event-row').click()")
-            time.sleep(0.5)
-            p.shot(f"{4 + i:02d}_cc_{sid.replace('/', '_')}")
+            time.sleep(0.8)
+            p.js("window.scrollTo(0, 0)")
+            p.shot(f"{4 + i:02d}_cc_{sid}")
+        p.section(base, "auditing")
+        p.js(click % json.dumps("Record checks (ALCOA+)"))
+        p.wait_for("!!document.querySelector('.question')")
+        p.js("document.querySelectorAll('.question button.link')[3].click()")
+        time.sleep(0.6)
+        p.shot("19_cc_auditing_record_checks")
 
         # ---------------------------------------------------------------- mobile
         p.viewport(390, 844, mobile=True)
         p.go(base + "/ui/#/analyze", "!!document.querySelector('#readme')")
-        p.shot("19_mobile_analyzer", full=False)
-        p.sign_in(base, token, "overview")
-        p.shot("20_mobile_control_centre", full=False)
+        p.shot("20_mobile_analyzer", full=False)
+        p.sign_in(base, token, "problem")
+        p.shot("21_mobile_control_centre", full=False)
         p.viewport(1440)
 
         # ---------------------------------------------------------------- rollback demo
         demo = os.environ.get("DEMO_URL")
         if demo:
-            p.sign_in(demo, os.environ["DEMO_AUDITOR_TOKEN"], "governance/versions")
-            p.shot("21_demo_versions_auditor", full=False)
-            p.sign_in(demo, os.environ["DEMO_ADMIN_TOKEN"], "governance/versions")
+            p.sign_in(demo, os.environ["DEMO_AUDITOR_TOKEN"], "rollback")
+            p.js("document.querySelector('.notice:not(.demo)') && document.querySelectorAll('.notice')[1].scrollIntoView({block: 'center'})")
+            p.shot("22_demo_rollback_auditor", full=False)
+            p.sign_in(demo, os.environ["DEMO_ADMIN_TOKEN"], "rollback")
+            p.shot("23_demo_rollback_before")
             p.js("document.querySelector('#rb-reason').scrollIntoView({block: 'center'})")
             p.js("""(() => { const t = document.querySelector('#rb-reason');
               const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
-              set.call(t, 'DEMO: version 2 gives unexpected scores; restore version 1');
+              set.call(t, 'DEMO: version 2 gives unexpected scores; roll back to version 1');
               t.dispatchEvent(new Event('input', {bubbles: true})); })()""")
-            p.js("[...document.querySelectorAll('button')].find(b => /Check it is safe/.test(b.textContent)).click()")
-            p.wait_for("/Safe to restore/.test(document.body.innerText)", timeout=60)
+            p.js("[...document.querySelectorAll('button')].find(b => /Run the dry run/.test(b.textContent)).click()")
+            p.wait_for("/Safe to roll back/.test(document.body.innerText)", timeout=60)
             time.sleep(1)
-            p.shot("22_demo_safety_check", full=False)
+            p.shot("24_demo_dry_run_smoke_test", full=False)
             p.js("window.confirm = () => true; [...document.querySelectorAll('button')]"
-                 ".find(b => /^Restore version/.test(b.textContent.trim())).click()")
-            p.wait_for("/Yes, it worked/.test(document.body.innerText)", timeout=90)
+                 ".find(b => /^Roll back to version/.test(b.textContent.trim())).click()")
+            p.wait_for("/Verified/.test(document.body.innerText) && /Record number/.test(document.body.innerText)", timeout=90)
             time.sleep(1.5)
-            p.js("document.querySelector('#rb-reason').scrollIntoView({block: 'center'})")
-            p.shot("23_demo_restored", full=False)
+            p.js("[...document.querySelectorAll('.step-t')].find(x => /Verification/.test(x.textContent)).scrollIntoView({block: 'start'})")
+            p.shot("25_demo_verified_audit_entry", full=False)
+            p.js("document.querySelectorAll('details.more').forEach(d => { if (/lifecycle/.test(d.innerText)) d.open = true; })")
             p.js("window.scrollTo(0, 0)")
-            p.shot("24_demo_versions_after")
-            p.section(demo, "governance/journey")
-            p.js("[...document.querySelectorAll('.j-step button.link')].slice(5).forEach(b => b.click())")
             time.sleep(0.8)
-            p.shot("25_demo_journey")
+            p.shot("26_demo_rollback_after")
+            p.section(demo, "auditing")
+            p.shot("27_demo_auditing")
     finally:
         chrome.terminate()
         shutil.rmtree(profile, ignore_errors=True)

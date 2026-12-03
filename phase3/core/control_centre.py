@@ -451,6 +451,9 @@ def delivery(app=None):
         "docker": [file_info(PROJECT_ROOT / p) for p in (
             "Dockerfile", "docker-compose.yml", "phase2/deploy/render/Dockerfile",
             "phase3/monitoring/docker-compose.monitoring.yml")],
+        "docker_details": [docker_summary(PROJECT_ROOT / p) for p in (
+            "Dockerfile", "phase2/deploy/render/Dockerfile", "docker-compose.yml",
+            "phase3/monitoring/docker-compose.monitoring.yml")],
         "latest_test_run": read_json(REPORTS / "latest_test_run.json"),
         "recorded_results": [_last_line(PROJECT_ROOT / p) for p in (
             "phase2/app/results/api_test_results.txt",
@@ -459,6 +462,35 @@ def delivery(app=None):
         "frontend": {"stack": "React 18 + htm from a CDN, no build step",
                      "path": "phase2/app/frontend/"},
     }
+
+
+def docker_summary(path):
+    """The key lines of a Dockerfile or compose file (read from the file, not guessed)."""
+    import yaml
+    p = Path(path)
+    if not p.exists():
+        return {"path": _rel(p), "exists": False}
+    text = p.read_text()
+    if p.suffix in (".yml", ".yaml"):
+        d = yaml.safe_load(text) or {}
+        return {"path": _rel(p), "exists": True, "kind": "compose",
+                "services": [{"name": n, "image": (v or {}).get("image"),
+                              "build": bool((v or {}).get("build")),
+                              "ports": (v or {}).get("ports") or []}
+                             for n, v in (d.get("services") or {}).items()]}
+    lines, cur = [], ""
+    for raw in text.splitlines():                      # join "\" continuations
+        if raw.strip().startswith("#") and not cur:
+            continue
+        cur += raw.rstrip("\\").strip() + " "
+        if not raw.rstrip().endswith("\\"):
+            lines.append(cur.strip())
+            cur = ""
+    keep = ("FROM", "USER", "EXPOSE", "HEALTHCHECK", "CMD", "ENTRYPOINT")
+    return {"path": _rel(p), "exists": True, "kind": "dockerfile",
+            "stages": [x.split(None, 1)[1] for x in lines if x.upper().startswith("FROM ")],
+            "copies": sum(1 for x in lines if x.upper().startswith("COPY ")),
+            "key_lines": [x for x in lines if x.split(" ", 1)[0].upper() in keep][:12]}
 
 
 def _last_line(path):
@@ -969,3 +1001,353 @@ def lifecycle_stages(store, registry=None, env=None):
                "None is possible yet: there is no approved earlier version."))
     return {"source": "live", "environment": env, "approved_versions": len(approved),
             "stages": out}
+
+
+# ====================================================================== 14-section additions
+# Plain names for the 14 structure features (src/features.py). The model sees them
+# log-scaled and standardised; these are the raw counts.
+STRUCTURE_FEATURE_NAMES = {
+    "n_chars": "Characters", "n_words": "Words", "n_lines": "Lines",
+    "n_headings": "Headings", "n_code_blocks": "Code blocks", "n_links": "Links",
+    "n_images": "Images", "n_list_items": "List items", "n_table_rows": "Table rows",
+    "has_badges": "Has badges", "has_install_section": "Has an install section",
+    "has_usage_section": "Has a usage section", "has_license_section": "Has a licence section",
+    "has_contributing_section": "Has a contributing section",
+}
+
+
+def _tfidf_of(pipeline):
+    """The fitted TfidfVectorizer inside a Model A pipeline (FeatureUnion 'tfidf')."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    for _, step in getattr(pipeline, "steps", []):
+        for _, part in getattr(step, "transformer_list", []) or []:
+            if isinstance(part, TfidfVectorizer):
+                return part
+        if isinstance(step, TfidfVectorizer):
+            return step
+    return None
+
+
+def feature_engineering():
+    """What Model A is fed: TF-IDF settings, the 14 structure features, their importance."""
+    import p2common
+    clf, reg = p2common.load_models()
+    vocab = {}
+    for name, m in (("classifier", clf), ("regressor", reg)):
+        t = _tfidf_of(m)
+        vocab[name] = None if t is None else len(t.vocabulary_)
+    shap = read_json(OUTPUTS_DIR / "shap" / "global_importance_summary.json") or {}
+    importance = {t: read_csv(OUTPUTS_DIR / "shap" / f"global_importance_{t}.csv", 25)
+                  for t in ("classifier", "regressor")}
+    params = _params() or {}
+    return {
+        "source": {"model": "live", "importance": "project_record"},
+        "structure_features": [{"key": k, "name": v} for k, v in
+                               STRUCTURE_FEATURE_NAMES.items()],
+        "tfidf": {**(params.get("tfidf") or {}), "vocabulary_size": vocab,
+                  "sublinear_tf": True, "lowercase": True},
+        "group_share": {t: (shap.get("tasks") or {}).get(t, {})
+                        .get("group_share_of_mean_abs_shap") for t in ("classifier",
+                                                                       "regressor")},
+        "importance": importance,
+        "steps": ["README text", "TF-IDF words and 2-word phrases (fitted on training "
+                  "READMEs only)", "14 structure counts, log(1+x), then standardised",
+                  "joined side by side (FeatureUnion)", "Logistic Regression (Good/Bad) and "
+                  "LightGBM (score)"],
+        "code": "src/features.py, src/train.py (text_plus_structure)",
+    }
+
+
+def feature_breakdown(text, top_k=12):
+    """Structure counts and top TF-IDF terms for ONE README, using the loaded model."""
+    import p2common
+    import safe_predict
+    from features import structure_features    # src/features.py (Phase 1)
+    clean, reason = safe_predict.validate(text)
+    if reason:
+        return {"ok": False, "reason": reason}
+    clf, _ = p2common.load_models()
+    t = _tfidf_of(clf)
+    terms = []
+    if t is not None:
+        row = t.transform([clean]).tocoo()
+        names = t.get_feature_names_out()
+        terms = sorted(({"term": str(names[j]), "weight": round(float(v), 4)}
+                        for j, v in zip(row.col, row.data)), key=lambda x: -x["weight"])
+    feats = structure_features(clean)
+    return {"ok": True,
+            "structure": [{"key": k, "name": STRUCTURE_FEATURE_NAMES.get(k, k),
+                           "value": int(v)} for k, v in feats.items()],
+            "tfidf_terms": terms[:top_k], "tfidf_nonzero": len(terms),
+            "vocabulary_size": None if t is None else len(t.vocabulary_)}
+
+
+# ---------------------------------------------------------------------- reproducibility
+def _load_pair_fresh(service):
+    """A NEW, independent copy of the classifier and regressor this server serves."""
+    info = getattr(service, "info", {}) or {}
+    if info.get("source") == "registry":
+        import mlflow.sklearn
+        models, versions = [], {}
+        for name, v in (info.get("models") or {}).items():
+            models.append(mlflow.sklearn.load_model(f"models:/{name}/{v['version']}"))
+            versions[name] = f"v{v['version']}"
+        return tuple(models), versions, "MLflow registry @" + str(info.get("alias"))
+    import joblib
+    from p2common import MODELS_DIR
+    pair = (joblib.load(MODELS_DIR / "classifier.joblib"),
+            joblib.load(MODELS_DIR / "regressor.joblib"))
+    md5 = info.get("md5") or {}
+    return pair, {k: str(v)[:12] for k, v in md5.items() if k.endswith(".joblib")}, \
+        "model files (models/*.joblib)"
+
+
+def _fingerprint(obj):
+    import hashlib
+    import pickle
+    return hashlib.sha256(pickle.dumps(obj, protocol=4)).hexdigest()
+
+
+def run_pair(service, text):
+    """Run A and Run B: load the models twice, independently, and score the SAME README.
+
+    Nothing is stored and no prediction is logged. Returns both results and, field by
+    field, whether they are identical (exact equality, no rounding)."""
+    import hashlib
+    import time
+    import p2common
+    import safe_predict
+    clean, reason = safe_predict.validate(text)
+    if reason:
+        return {"ok": False, "reason": reason}
+    sha = hashlib.sha256(text.encode("utf-8", errors="surrogatepass")).hexdigest()
+    runs = []
+    for label in ("A", "B"):
+        t0 = time.perf_counter()
+        pair, versions, source = _load_pair_fresh(service)
+        load_s = time.perf_counter() - t0
+        p = p2common.predict_frame([clean], models=pair).iloc[0]
+        runs.append({
+            "run": label, "model_source": source, "versions": versions,
+            "loaded_at": iso_utc(datetime.now(timezone.utc)),
+            "load_seconds": round(load_s, 2),
+            "object_ids": [hex(id(m)) for m in pair],
+            "model_fingerprint": _fingerprint(pair)[:16],
+            "input_sha256": hashlib.sha256(clean.encode("utf-8")).hexdigest(),
+            "label": "good" if int(p.cls) == 1 else "bad",
+            "prob_good": float(p.prob_good), "score_raw": float(p.score_raw),
+            "score": float(p.score),
+        })
+        del pair
+    a, b = runs
+    fields = ("input_sha256", "versions", "model_fingerprint", "label", "prob_good",
+              "score_raw", "score")
+    compared = [{"field": f, "a": a[f], "b": b[f], "same": a[f] == b[f]} for f in fields]
+    return {"ok": True, "input_sha256": sha, "input_chars": len(text),
+            "independent_objects": not set(a["object_ids"]) & set(b["object_ids"]),
+            "runs": runs, "compared": compared,
+            "match": all(c["same"] for c in compared)}
+
+
+def historical_registry_check():
+    """The recorded Phase 2 check: registry models vs saved files on 145 READMEs."""
+    p = PROJECT_ROOT / "phase2" / "app" / "registry" / "registry_verification.json"
+    d = read_json(p)
+    if not d:
+        return None
+    models = d.get("models") or {}
+    same = all(m.get("identical_to_saved_file") for m in models.values())
+    commit = _git("log", "-1", "--format=%h %cs", "--", _rel(p))
+    return {"source": "project_record", "file": _rel(p), "n_texts": d.get("n_texts"),
+            "identical": same, "all_checks_passed": d.get("all_checks_passed"),
+            "recorded": commit or None,
+            "texts": "139 validation READMEs + 6 hand-written READMEs",
+            "models": {k: {"load_uri": v.get("load_uri"), "version": v.get("version"),
+                           "identical_to_saved_file": v.get("identical_to_saved_file"),
+                           "model_file_md5": v.get("model_file_md5")}
+                       for k, v in models.items()}}
+
+
+# ---------------------------------------------------------------------- registries
+DEMO_REGISTRY = OUTPUTS_DIR / "rollback_demo" / "mlflow.db"
+PROJECT_REGISTRY = PROJECT_ROOT / "mlflow.db"
+_REG_TAGS = ("approval_status", "approved_by", "approved_at", "approval_reason",
+             "production_approved", "deployment_status", "demo_note", "task",
+             "good_threshold", "borderline_band", "model_file_md5",
+             "phase1_test_f1_macro", "phase1_test_accuracy", "phase1_test_mae",
+             "phase1_test_r2", "rejected_by", "rejected_at", "rejection_reason")
+
+
+def registry_snapshot(path):
+    """Read an MLflow sqlite registry READ-ONLY (sqlite URI mode=ro): models, versions,
+    aliases, approval tags. Never writes, never opens it through MLflow."""
+    import sqlite3
+    p = Path(path)
+    if not p.exists():
+        return {"available": False, "file": _rel(p)}
+    con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    try:
+        aliases = {}
+        for alias, version, name in con.execute(
+                "select alias, version, name from registered_model_aliases"):
+            aliases.setdefault(name, {}).setdefault(int(version), []).append(alias)
+        tags = {}
+        for name, version, key, value in con.execute(
+                "select name, version, key, value from model_version_tags"):
+            if key in _REG_TAGS:
+                tags.setdefault((name, int(version)), {})[key] = value
+        models = {}
+        for name, version, created, status, run_id in con.execute(
+                "select name, version, creation_time, status, run_id from model_versions "
+                "order by name, version"):
+            v = int(version)
+            models.setdefault(name, []).append({
+                "version": v, "created_at": _ms(created), "status": status,
+                "run_id": run_id, "aliases": sorted(aliases.get(name, {}).get(v, [])),
+                **tags.get((name, v), {})})
+    finally:
+        con.close()
+    return {"available": True, "file": _rel(p), "models": [
+        {"name": n, "versions": vs,
+         "aliases": {a: x["version"] for x in vs for a in x["aliases"]}}
+        for n, vs in models.items()]}
+
+
+def registries(env):
+    """This server's registry plus the other one (project <-> DEMO), both read-only."""
+    from .model_registry import tracking_uri
+    uri = tracking_uri()
+    here = Path(uri.replace("sqlite:///", "")) if uri.startswith("sqlite:///") else None
+    demo = (env or {}).get("mode") == "demo"
+    other = PROJECT_REGISTRY if demo else DEMO_REGISTRY
+    out = []
+    if here is not None:
+        out.append({"role": "this_server", "kind": "demo" if demo else "project",
+                    **registry_snapshot(here)})
+    if here is None or other.resolve() != here.resolve():
+        out.append({"role": "other", "kind": "project" if demo else "demo",
+                    **registry_snapshot(other)})
+    return {"source": "live", "registries": out}
+
+
+# ---------------------------------------------------------------------- app metrics
+SIMULATED_TRAFFIC_DB = OUTPUTS_DIR / "experiments" / "synthetic_v1" / "api_traffic.db"
+
+
+def _pct(values, q):
+    if not values:
+        return None
+    v = sorted(values)
+    k = (len(v) - 1) * q
+    lo, hi = int(k), min(int(k) + 1, len(v) - 1)
+    return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+
+def simulated_traffic(path=SIMULATED_TRAFFIC_DB):
+    """The 1,000-request SIMULATED traffic run (separate API on port 8011, own database),
+    read READ-ONLY. See phase3/docs/SYNTHETIC_EXPERIMENT_REPORT.md section 10."""
+    import sqlite3
+    p = Path(path)
+    if not p.exists():
+        return {"available": False, "file": _rel(p)}
+    con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    try:
+        rows = con.execute("select endpoint, traffic_type, request_status, http_status, "
+                           "status_label, latency_ms, created_at, model_version "
+                           "from predictions").fetchall()
+    finally:
+        con.close()
+    by_ep = {}
+    for r in rows:
+        if r[5] is not None and r[2] == "success":
+            by_ep.setdefault(r[0], []).append(r[5])
+    return {
+        "available": True, "label": "SIMULATED", "file": _rel(p), "n": len(rows),
+        "traffic_types": _count(r[1] for r in rows),
+        "http_status": _count(r[3] for r in rows),
+        "request_status": _count(r[2] for r in rows),
+        "prediction": _count((r[4] or "rejected") for r in rows),
+        "latency_ms": {ep: {"n": len(v), "mean": round(sum(v) / len(v), 1),
+                            "p50": round(_pct(v, .5), 1), "p95": round(_pct(v, .95), 1)}
+                       for ep, v in by_ep.items()},
+        "first": min((r[6] for r in rows), default=None),
+        "last": max((r[6] for r in rows), default=None),
+        "model_versions": _count(r[7] for r in rows),
+        "screenshot": "screens/grafana_synthetic_traffic_SIMULATED.jpg",
+    }
+
+
+class RingLogHandler(logging.Handler):
+    """Keeps the last N formatted lines of the 'phase3' logger in memory (no README text
+    is ever logged; see phase3/core/logging_setup.py)."""
+
+    def __init__(self, n=200):
+        super().__init__()
+        from collections import deque
+        self.lines = deque(maxlen=n)
+        self.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+
+    def emit(self, record):
+        try:
+            self.lines.append({"level": record.levelname, "logger": record.name,
+                               "time": iso_utc(datetime.fromtimestamp(record.created,
+                                                                      tz=timezone.utc)),
+                               "message": redact(record.getMessage())[:400]})
+        except Exception:                                       # pragma: no cover
+            pass
+
+
+def app_metrics(metrics, ring):
+    from .logging_setup import FORMAT
+    live = prometheus_snapshot(metrics)
+    if metrics is not None:
+        from prometheus_client.parser import text_string_to_metric_families
+        body, _ = metrics.render()
+        lat = {}
+        for fam in text_string_to_metric_families(body.decode()):
+            if fam.name != "readme_api_http_request_duration_seconds":
+                continue
+            for s in fam.samples:
+                ep = s.labels.get("route") or s.labels.get("endpoint") or "?"
+                if s.name.endswith("_sum"):
+                    lat.setdefault(ep, {})["sum"] = lat.get(ep, {}).get("sum", 0) + s.value
+                elif s.name.endswith("_count"):
+                    lat.setdefault(ep, {})["count"] = lat.get(ep, {}).get("count", 0) + s.value
+        live["latency_ms"] = {ep: {"n": int(v.get("count", 0)), "mean":
+                                   round(1000 * v["sum"] / v["count"], 1)
+                                   if v.get("count") else None} for ep, v in lat.items()}
+    cfg = load_config().get("logging", {})
+    return {
+        "source": {"live": "live", "simulated": "simulated", "config": "project_record"},
+        "live": live, "simulated": simulated_traffic(),
+        "grafana": _grafana_panels(), "alert_rules": _alert_rules(),
+        "logging": {"logger": "phase3", "format": FORMAT,
+                    "level": os.environ.get("PHASE3_LOG_LEVEL", cfg.get("level", "INFO")),
+                    "file": os.environ.get("PHASE3_LOG_FILE", cfg.get("file") or "") or None,
+                    "recent": list(ring.lines)[-60:][::-1] if ring else []},
+        "screenshots": _figures("screens"),
+    }
+
+
+# ---------------------------------------------------------------------- deployment
+def render_check(timeout=100):
+    """Ask the public Render app (main branch) for /health and /model/active. Read-only."""
+    import time
+    import urllib.request
+    out = {"url": RENDER_URL, "checked_at": iso_utc(datetime.now(timezone.utc))}
+    for path in ("/health", "/model/active", "/metrics"):
+        t0 = time.perf_counter()
+        try:
+            with urllib.request.urlopen(RENDER_URL + path, timeout=timeout) as r:
+                body = r.read(200_000).decode("utf-8", "replace")
+                res = {"http": r.status, "seconds": round(time.perf_counter() - t0, 1)}
+                if path == "/metrics":
+                    res["phase3_metrics"] = "readme_api_predictions_total" in body
+                else:
+                    res["body"] = json.loads(body)
+        except Exception as e:
+            res = {"error": f"{type(e).__name__}: {e}"[:200],
+                   "http": getattr(e, "code", None),
+                   "seconds": round(time.perf_counter() - t0, 1)}
+        out[path] = res
+    return out

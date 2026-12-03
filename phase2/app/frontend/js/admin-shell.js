@@ -8,25 +8,28 @@
   const { html } = RQA;
   const { useState } = React;
 
+  // The 14 sections, with the exact headings DA asked for. `where` says where each one
+  // really runs: LIVE (public Render app), LOCAL (this computer only), SIMULATED, DEMO.
   RQA.SECTIONS = [
-    { id: "overview", n: "01", title: "About the project", lede: "What we built, and how far we got." },
-    { id: "data", n: "02", title: "The data", lede: "What we collected and how we cleaned it." },
-    { id: "development", n: "03", title: "Models we tried", lede: "Which models we tried, and which one won." },
-    { id: "tracking", n: "04", title: "Experiment results", lede: "Every training run we saved, with its real results." },
-    { id: "delivery", n: "05", title: "Is the app running?", lede: "Where the app lives and whether it works right now." },
-    { id: "monitoring", n: "06", title: "Is our model working properly?", lede: "How we watch the model for problems." },
-    { id: "explainability", n: "07", title: "Why this score?", lede: "What raised or lowered a README's score." },
-    { id: "feedback", n: "08", title: "Feedback and teaching again", lede: "What people reported, and what happens next." },
-    { id: "audit", n: "09", title: "Same result again?", lede: "Check that the same README always gets the same score." },
-    { id: "governance", n: "10", title: "Looking after the model", lede: "Records, versions and safety checks." },
+    { id: "problem", n: "1", title: "Problem Statement", where: ["deployed"], lede: "What problem we solve, and what we built." },
+    { id: "data", n: "2", title: "Data Collection, Cleaning, Processing and EDA", where: ["local"], lede: "Where the READMEs came from and how we cleaned them." },
+    { id: "features", n: "3", title: "Feature Engineering", where: ["local"], lede: "What the model actually looks at." },
+    { id: "models", n: "4", title: "Model Comparisons, Selection and Evaluation", where: ["local", "demo"], lede: "Every model we tried, the winner, and its versions in MLflow." },
+    { id: "risk", n: "5", title: "Risk Mitigation", where: ["deployed"], lede: "Known risks and what protects users from them." },
+    { id: "cicd", n: "6", title: "CI/CD Pipeline", where: ["deployed"], lede: "Every change is tested automatically." },
+    { id: "docker", n: "7", title: "Dockerization", where: ["deployed", "local"], lede: "How the app is packaged to run anywhere." },
+    { id: "deployment", n: "8", title: "Deployment", where: ["deployed"], lede: "Where the public app runs, checked now." },
+    { id: "drift", n: "9", title: "Drift Detection, Calculations and Explainability", where: ["local", "simulated"], lede: "Do new READMEs look different, and why does a README get its score?" },
+    { id: "metrics", n: "10", title: "Application Metrics and Logging using Python", where: ["deployed", "local", "simulated"], lede: "Requests, speed, errors and log lines." },
+    { id: "reproducibility", n: "11", title: "Reproducibility", where: ["local"], lede: "Same model, same README, same answer." },
+    { id: "auditing", n: "12", title: "Auditing", where: ["local"], lede: "Every recorded action: what, who and when." },
+    { id: "traceability", n: "13", title: "Traceability", where: ["local"], lede: "Follow any score back to its input and model version." },
+    { id: "rollback", n: "14", title: "Rollback", where: ["local", "demo"], lede: "Go back to an earlier approved model version safely." },
   ];
-  // Pages inside "Looking after the model"
-  RQA.GOV_PAGES = [
-    { id: "history", title: "What happened?", lede: "Everything the system has recorded, newest first.", btn: "See what happened" },
-    { id: "versions", title: "Our model versions", lede: "Which version is in use, and going back to an earlier one.", btn: "See the versions" },
-    { id: "records", title: "Are our records correct?", lede: "Nine simple questions about our records, checked live.", btn: "Check our records" },
-    { id: "journey", title: "Our model's journey", lede: "From our first model to today, step by step.", btn: "Follow the journey" },
-  ];
+  // Old addresses keep working.
+  RQA.SECTION_ALIASES = { overview: "problem", development: "models", tracking: "models", delivery: "deployment",
+    monitoring: "drift", explainability: "drift", feedback: "drift", audit: "reproducibility", lifecycle: "rollback" };
+  RQA.GOV_ALIASES = { history: "auditing", records: "auditing", versions: "rollback", journey: "rollback" };
 
   function SignIn() {
     const auth = RQA.useAuth();
@@ -72,61 +75,64 @@
       </div>`;
   }
 
-  function Sidebar({ section, sub, open, onNavigate }) {
+  function Sidebar({ section, open, onNavigate }) {
     const auth = RQA.useAuth();
     const env = auth.env;
-    const item = (s) => html`<a key=${s.id} href=${"#/admin/" + s.id} class=${section === s.id && !(s.id === "governance" && sub) ? "on" : ""} onClick=${onNavigate}>
-      <span class="n">${s.n}</span><span>${s.title}</span></a>`;
     return html`
       <aside class=${"cc-side" + (open ? " open" : "")} aria-label="Control Centre sections">
-        <div class="cc-brand"><a class="t" href="#/admin/overview">MLOps Control Centre</a>
+        <div class="cc-brand"><a class="t" href="#/admin/problem">MLOps Control Centre</a>
           <span class="s">README Quality Analyzer</span></div>
         <nav class="cc-nav">
-          ${RQA.SECTIONS.map((s) => html`<${React.Fragment} key=${s.id}>${item(s)}
-            ${s.id === "governance" && section === "governance" && html`<div class="cc-subnav">${RQA.GOV_PAGES.map((g) => html`
-              <a key=${g.id} href=${"#/admin/governance/" + g.id} class=${sub === g.id ? "on" : ""} onClick=${onNavigate}>${g.title}</a>`)}</div>`}<//>`)}
+          ${RQA.SECTIONS.map((s) => html`<a key=${s.id} href=${"#/admin/" + s.id} class=${section === s.id ? "on" : ""} onClick=${onNavigate}>
+            <span class="n">${s.n}</span><span>${s.title}</span></a>`)}
         </nav>
         <div class="cc-user">
           <div class="who">${auth.who.name}</div>
           <div>${auth.who.role === "admin" ? "Administrator" : "Auditor (look only)"}</div>
-          ${env && html`<div style=${{ margin: "10px 0" }}>${env.mode === "demo" ? html`<${RQA.Source} kind="demo" />` : html`<span class="tag record">Real project records</span>`}</div>`}
+          ${env && html`<div style=${{ margin: "10px 0" }}>${env.mode === "demo" ? html`<${RQA.Source} kind="demo" />` : html`<span class="tag local">Project records</span>`}</div>`}
           <button class="link" onClick=${() => { auth.signOut(); }}>Sign out</button>
           <span class="sep-dot"></span><a href="#/">Public site</a>
         </div>
       </aside>`;
   }
 
-  RQA.SectionHead = function SectionHead({ n, title, lede, back }) {
+  RQA.SectionHead = function SectionHead({ n, title, lede, where, back }) {
     return html`<header class="cc-head">
-      ${back ? html`<a class="small back" href=${back.href}>← ${back.label}</a>` : html`<div class="eyebrow">${n ? "Section " + n : ""}</div>`}
-      <h1>${title}</h1>
+      ${back ? html`<a class="small back" href=${back.href}>← ${back.label}</a>` : ""}
+      <div class="head-row"><h1>${n ? html`<span class="h-n">${n}.</span> ` : ""}${title}</h1>
+        ${where && html`<div class="where">${where.map((w) => html`<${RQA.Source} key=${w} kind=${w} />`)}</div>`}</div>
       ${lede && html`<p class="lede">${lede}</p>`}
     </header>`;
   };
+  RQA.Head = ({ meta }) => html`<${RQA.SectionHead} n=${meta.n} title=${meta.title} lede=${meta.lede} where=${meta.where} />`;
 
   RQA.AdminApp = function AdminApp({ section, sub }) {
     const auth = RQA.useAuth();
     const [open, setOpen] = useState(false);
     if (!auth.who) return html`<${SignIn} />`;
-    if (section === "lifecycle") { section = "governance"; sub = "journey"; }        // old link
+    if (section === "governance") section = RQA.GOV_ALIASES[sub] || "auditing";
+    section = RQA.SECTION_ALIASES[section] || section;
     const S = RQA.AdminSections || {};
     const known = RQA.SECTIONS.find((s) => s.id === section) || RQA.SECTIONS[0];
-    const gov = known.id === "governance" ? RQA.GOV_PAGES.find((g) => g.id === sub) : null;
-    const Page = gov ? S["gov_" + gov.id] : S[known.id];
+    const Page = S[known.id];
     const env = auth.env;
+    const i = RQA.SECTIONS.indexOf(known);
+    const prev = RQA.SECTIONS[i - 1], next = RQA.SECTIONS[i + 1];
     return html`
       <div class="cc">
-        <${Sidebar} section=${known.id} sub=${gov && gov.id} open=${open} onNavigate=${() => setOpen(false)} />
+        <${Sidebar} section=${known.id} open=${open} onNavigate=${() => setOpen(false)} />
         <div class="cc-main">
           <div class="cc-top">
             <button class="btn secondary small cc-menu-btn" onClick=${() => setOpen(!open)} aria-expanded=${open}>Menu</button>
-            <span>${known.n} · ${known.title}${gov ? " · " + gov.title : ""}</span>
+            <span>${known.n}. ${known.title}</span>
             <span class="spacer"></span>
-            ${env && env.mode === "demo" && html`<span class="tag demo" title=${env.label}>Demo copy</span>`}
+            ${env && env.mode === "demo" && html`<span class="tag demo" title=${env.label}>DEMO</span>`}
           </div>
           <div class="cc-content">
-            ${env && env.mode === "demo" && html`<div class="notice demo" style=${{ marginBottom: "24px" }}><strong>You are looking at the demo.</strong>${" "}This is a copy of the model store, made to show going back to an earlier version. The real project is not changed.</div>`}
-            ${Page ? html`<${Page} key=${known.id + (gov ? gov.id : "")} meta=${gov ? { ...gov, n: known.n } : known} />` : html`<${RQA.Empty} title="This page is not available" />`}
+            ${env && env.mode === "demo" && html`<div class="notice demo" style=${{ marginBottom: "24px" }}><strong>DEMO registry.</strong>${" "}This server uses a copy of the model registry made to show rollback. The real project registry is never changed.</div>`}
+            ${Page ? html`<${Page} key=${known.id} meta=${known} />` : html`<${RQA.Empty} title="This page is not available" />`}
+            <nav class="pager">${prev ? html`<a href=${"#/admin/" + prev.id}>← ${prev.n}. ${prev.title}</a>` : html`<span></span>`}
+              ${next ? html`<a href=${"#/admin/" + next.id}>${next.n}. ${next.title} →</a>` : html`<span></span>`}</nav>
           </div>
         </div>
       </div>`;

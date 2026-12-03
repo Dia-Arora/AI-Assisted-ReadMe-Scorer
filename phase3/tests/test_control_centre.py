@@ -19,7 +19,8 @@ READ_ENDPOINTS = ["/admin/context", "/admin/overview", "/admin/data", "/admin/de
                   "/admin/mlflow", "/admin/delivery", "/admin/monitoring",
                   "/admin/explainability", "/admin/feedback", "/admin/predictions",
                   "/admin/reproducibility", "/admin/governance-docs",
-                  "/admin/lifecycle/stages"]
+                  "/admin/lifecycle/stages", "/admin/features", "/admin/registries",
+                  "/admin/app-metrics"]
 
 
 # ====================================================================== unit level
@@ -162,9 +163,70 @@ def test_rollback_still_refused_for_auditor(client):
 def test_public_frontend_and_prediction_unchanged(client):
     c, _ = client
     assert "README Quality Analyzer" in c.get("/ui/").text
-    for f in ("js/core.js", "js/admin-b.js", "js/admin-gov.js", "styles.css"):
+    for f in ("js/core.js", "js/admin-b.js", "js/admin-c.js", "js/admin-gov.js", "styles.css"):
         assert c.get(f"/ui/{f}").status_code == 200
     root = c.get("/").json()
     assert root["threshold"] == 61
     body = c.post("/predict", json={"text": "# T\n\nSome text " * 30}).json()
     assert body["threshold"] == 61.0 and body["borderline_band"] == [56.0, 66.0]
+
+
+# ====================================================================== 14-section additions
+def test_registry_snapshot_is_read_only(tmp_path):
+    import shutil
+    src = cc.PROJECT_REGISTRY
+    if not src.exists():
+        pytest.skip("no project registry")
+    copy = tmp_path / "mlflow.db"
+    shutil.copy(src, copy)
+    before = copy.read_bytes()
+    snap = cc.registry_snapshot(copy)
+    assert snap["available"] and snap["models"]
+    names = {m["name"] for m in snap["models"]}
+    assert {"readme-quality-classifier", "readme-quality-regressor"} <= names
+    assert copy.read_bytes() == before                     # nothing written
+    assert cc.registry_snapshot(tmp_path / "missing.db")["available"] is False
+
+
+def test_simulated_traffic_missing_is_reported(tmp_path):
+    assert cc.simulated_traffic(tmp_path / "nope.db") == {"available": False,
+                                                          "file": cc._rel(tmp_path / "nope.db")}
+
+
+@needs_models
+def test_reproducibility_run_matches_and_is_audited(client):
+    c, main = client
+    store = main.phase3.logger.store
+    text = "# Demo\n\n## Install\n\npip install demo\n\n" + SECRET_TEXT + " usage " * 30
+    r = c.post("/admin/reproducibility/run", json={"text": text},
+               headers={"X-Admin-Token": AUDITOR})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["match"] is True and d["independent_objects"] is True
+    assert [x["run"] for x in d["runs"]] == ["A", "B"]
+    assert all(x["same"] for x in d["compared"])
+    assert SECRET_TEXT not in r.text
+    ev = store.query_audit("reproducibility_check")
+    assert ev and ev[-1]["actor"] == "Auditor One"
+    assert SECRET_TEXT not in json.dumps(ev, default=str)
+    assert c.post("/admin/reproducibility/run", json={"text": text}).status_code == 401
+    assert c.post("/admin/reproducibility/run", json={"text": ""},
+                  headers={"X-Admin-Token": AUDITOR}).status_code == 422
+
+
+@needs_models
+def test_feature_breakdown_has_14_structure_features(client):
+    c, _ = client
+    r = c.post("/admin/features/try", json={"text": "# T\n\n## Usage\n\n```\nx\n```\n" + "word " * 50},
+               headers={"X-Admin-Token": AUDITOR})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert len(d["structure"]) == 14 and d["tfidf_terms"]
+    assert {f["key"]: f["value"] for f in d["structure"]}["has_usage_section"] == 1
+    assert c.post("/admin/features/try", json={"text": "x"}).status_code == 401
+
+
+@needs_models
+def test_deployment_check_needs_a_token(client):
+    c, _ = client
+    assert _get(c, "/admin/deployment/check", token=None).status_code == 401

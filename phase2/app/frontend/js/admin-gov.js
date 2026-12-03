@@ -1,8 +1,8 @@
-/* Section 10 "Looking after the model": a home page and four simple pages.
-     What happened?            audit trail + prediction records  (GET /admin/audit, /admin/predictions)
-     Our model versions        versions and going back            (GET /admin/models, POST /admin/rollback)
-     Are our records correct?  the nine ALCOA+ principles         (GET /admin/integrity)
-     Our model's journey       lifecycle with real states         (GET /admin/lifecycle/stages)
+/* Control Centre sections 12-14:
+     12 Auditing      audit trail + record checks (ALCOA+)   (GET /admin/audit, /admin/integrity)
+     13 Traceability  prediction records                     (GET /admin/predictions)
+     14 Rollback      versions, rollback, lifecycle          (GET /admin/models, /admin/registries,
+                                                              POST /admin/rollback, /admin/lifecycle/stages)
    Everything here is read from the running backend; nothing is simulated in the browser. */
 (function () {
   const RQA = window.RQA;
@@ -10,7 +10,7 @@
   const { useState, useEffect, useMemo } = React;
   const S = (RQA.AdminSections = RQA.AdminSections || {});
   const { Panel, Async, More, Status, Outcome, Empty, Table, KV, Markdown, when } = RQA;
-  const BACK = { href: "#/admin/governance", label: "Looking after the model" };
+  const Head = RQA.Head;
 
   // public GET that re-runs when `tick` changes
   RQA.usePublicTick = function usePublicTick(path, tick) {
@@ -25,42 +25,8 @@
     return st;
   };
 
-  // ================================================================== home
-  S.governance = function GovernanceHome({ meta }) {
-    const integ = RQA.useAdmin("/admin/integrity");
-    const models = RQA.useAdmin("/admin/models");
-    const audit = RQA.useAdmin("/admin/audit?limit=1");
-    const life = RQA.useAdmin("/admin/lifecycle/stages");
-    const peek = {
-      history: audit.data ? `Last thing recorded: ${RQA.eventName(((audit.data.events || [])[0] || {}).event_type)}` : null,
-      versions: models.data ? versionsPeek(models.data) : null,
-      records: integ.data ? recordsPeek(integ.data) : null,
-      journey: life.data ? "8 steps: what really happened, what was tested, what is still to come" : null,
-    };
-    return html`
-      <${RQA.SectionHead} n=${meta.n} title=${meta.title} lede="Four simple questions about how we look after the model." />
-      <div class="tiles">${RQA.GOV_PAGES.map((g, i) => html`
-        <a class="tile" key=${g.id} href=${"#/admin/governance/" + g.id}>
-          <span class="tile-n">${i + 1}</span>
-          <h2>${g.title}</h2>
-          <p>${g.lede}</p>
-          <p class="tile-peek">${peek[g.id] || " "}</p>
-          <span class="btn secondary small">${g.btn} →</span>
-        </a>`)}</div>`;
-  };
-
-  function versionsPeek(m) {
-    if (m.active && m.active.version != null) return `In use: version ${m.active.version}`;
-    const last = m.versions[m.versions.length - 1];
-    return last ? `Version ${last.version} is saved, but not approved yet` : "No versions saved";
-  }
-  function recordsPeek(r) {
-    const yes = r.principles.filter((p) => p.status === "implemented" && p.checks_passed).length;
-    return `${yes} of 9 fully yes, ${r.principles.length - yes} partly`;
-  }
-
-  // ================================================================== 1. What happened?
-  S.gov_history = function History({ meta }) {
+  // ================================================================== 12 Auditing
+  S.auditing = function Auditing({ meta }) {
     const auth = RQA.useAuth();
     const [tab, setTab] = useState("events");
     const [tick, setTick] = useState(0);
@@ -89,11 +55,19 @@
 
     const events = (audit.data && audit.data.events) || [];
     const kinds = useMemo(() => [...new Set(events.map((e) => e.event_type))], [audit.data]);
-    const shown = events.filter((e) => (!kind || e.event_type === kind) && (!result || e.outcome === result)
+    const shown = events.filter((e) => (tab !== "changes" || ["rollback", "promotion", "approval", "rejection", "deployment"].includes(e.event_type)) && (!kind || e.event_type === kind) && (!result || e.outcome === result)
       && (!q || [RQA.eventName(e.event_type), e.action, e.actor, e.reason, e.model_version].join(" ").toLowerCase().includes(q.toLowerCase())));
 
     return html`
-      <${RQA.SectionHead} back=${BACK} title=${meta.title} lede="A list of everything the system has recorded. Click a line to see more." />
+      <${Head} meta=${meta} />
+      <${Async} q=${audit} what="Summary">${(d) => {
+        const ev = d.events || [];
+        const people = new Set(ev.filter((e) => e.actor_type === "user").map((e) => e.actor));
+        const changes = ev.filter((e) => ["rollback", "promotion", "approval", "rejection", "deployment"].includes(e.event_type));
+        return html`<${RQA.Stats} items=${[{ k: "Recorded actions", v: fmt.int(ev.length) }, { k: "Model changes", v: fmt.int(changes.length), n: "start-ups, approvals, rollbacks" },
+          { k: "Refused or blocked", v: fmt.int(ev.filter((e) => ["denied", "rejected"].includes(e.outcome)).length) },
+          { k: "Named people", v: fmt.int(people.size) }, { k: "Latest", v: when((ev[0] || {}).created_at), small: true }]} />`;
+      }}<//>
       <div class="toolbar">
         <button class="btn primary small" onClick=${checkIntact} disabled=${check && check.busy}>${check && check.busy ? "Checking…" : "Check the records are untouched"}</button>
         <button class="btn secondary small" onClick=${() => exp("audit", "csv")}>Download (CSV)</button>
@@ -111,13 +85,14 @@
       ${msg && html`<div class=${"notice " + (msg.ok ? "ok" : "error")}>${msg.t}</div>`}
 
       <div class="input-tabs" style=${{ marginTop: "8px" }}>
-        <button class=${tab === "events" ? "on" : ""} onClick=${() => setTab("events")}>Things that happened</button>
-        <button class=${tab === "scores" ? "on" : ""} onClick=${() => setTab("scores")}>Scores the model gave</button>
+        <button class=${tab === "events" ? "on" : ""} onClick=${() => setTab("events")}>Recorded actions</button>
+        <button class=${tab === "changes" ? "on" : ""} onClick=${() => setTab("changes")}>Model changes only</button>
+        <button class=${tab === "checks" ? "on" : ""} onClick=${() => setTab("checks")}>Record checks (ALCOA+)</button>
       </div>
 
-      ${tab === "scores" ? html`<${Scores} onExport=${exp} />` : html`
+      ${tab === "checks" ? html`<${Records} />` : html`
         <div class="filters">
-          <input type="search" placeholder="Search…" value=${q} onInput=${(e) => setQ(e.target.value)} aria-label="Search" />
+          <input type="search" placeholder="Search actions, people, versions…" value=${q} onInput=${(e) => setQ(e.target.value)} aria-label="Search" />
           <select value=${kind} onChange=${(e) => setKind(e.target.value)} aria-label="What happened">
             <option value="">Everything</option>${kinds.map((k) => html`<option key=${k} value=${k}>${RQA.eventName(k)}</option>`)}</select>
           <select value=${result} onChange=${(e) => setResult(e.target.value)} aria-label="Was it successful">
@@ -125,10 +100,10 @@
         </div>
         <${Async} q=${audit} what="The records">${() => shown.length === 0 ? html`<${Empty} title="Nothing matches">Try a different search.<//>` : html`
           <div class="event-list">
-            <div class="event-row head"><span>What happened?</span><span>Who did it?</span><span>When?</span><span>Successful?</span></div>
+            <div class="event-row head"><span>Action</span><span>Who</span><span>When</span><span>Result</span></div>
             ${shown.slice(0, 200).map((e) => html`<${React.Fragment} key=${e.event_id}>
               <button class=${"event-row" + (open === e.event_id ? " on" : "")} onClick=${() => setOpen(open === e.event_id ? null : e.event_id)} aria-expanded=${open === e.event_id}>
-                <span><strong>${RQA.eventName(e.event_type)}</strong>${isPractice(e) ? html` <span class="tag sim">Practice data</span>` : ""}</span>
+                <span><strong>${RQA.eventName(e.event_type)}</strong>${e.model_version ? html` <span class="tiny muted">${e.model_version}</span>` : ""}${isPractice(e) ? html` <span class="tag sim">SIMULATED</span>` : ""}</span>
                 <span>${e.actor}</span><span class="small muted">${when(e.created_at)}</span><span><${Outcome} o=${e.outcome} /></span>
               </button>
               ${open === e.event_id && html`<${EventDetail} e=${e} />`}<//>`)}
@@ -144,7 +119,7 @@
       <${KV} items=${[
         e.reason && ["Reason given", e.reason],
         ["Done by", e.actor + (e.actor_type === "system" ? " (the system)" : e.actor_type === "user" ? " (a person)" : "")],
-        isPractice(e) && ["Data", "Practice data (made-up READMEs), not real users"],
+        isPractice(e) && ["Data", "SIMULATED (made-up READMEs), not real users"],
         e.model_version && ["Model version", e.model_version],
         ["When", when(e.created_at)],
         ["Record number", e.seq != null ? "#" + e.seq : "older record (before fingerprints were added)"],
@@ -153,25 +128,82 @@
     </div>`;
   }
 
-  function Scores({ onExport }) {
-    const preds = RQA.useAdmin("/admin/predictions?limit=100");
+  // ================================================================== 13 Traceability
+  S.traceability = function Traceability({ meta }) {
+    const auth = RQA.useAuth();
+    const [tick, setTick] = useState(0);
+    const preds = RQA.useAdmin("/admin/predictions?limit=300", [tick]);
+    const [find, setFind] = useState("");
+    const [text, setText] = useState("");
+    const [mine, setMine] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState(null);
+    const [msg, setMsg] = useState(null);
+    async function sha256(t) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function scoreAndTrace() {
+      setBusy(true); setErr(null); setMine(null);
+      try {
+        const r = await fetch(RQA.API_BASE + "/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((body.error && body.error.message) || "Request failed (HTTP " + r.status + ")");
+        const id = r.headers.get("X-Prediction-ID");
+        const hash = window.crypto && crypto.subtle ? await sha256(text) : null;
+        setMine({ id, hash, score: body.score, status: body.status });
+        setFind(id || hash || ""); setTick((t) => t + 1);
+      } catch (e) { setErr(e.message); } finally { setBusy(false); }
+    }
+    async function exp(format) {
+      setMsg(null);
+      try { await RQA.download(`/admin/export/predictions?format=${format}`, auth.token, `readme_quality_predictions.${format}`); setMsg("Downloaded. The download was recorded in 12. Auditing."); }
+      catch (e) { setMsg(e.message); }
+    }
+    const f = find.trim().toLowerCase();
     return html`
-      <p class="small muted">Every score the model gave. We never keep the README itself, only a fingerprint of it.</p>
-      <div class="toolbar"><button class="btn secondary small" onClick=${() => onExport("predictions", "csv")}>Download (CSV)</button>
-        <button class="btn secondary small" onClick=${() => onExport("predictions", "json")}>Download (JSON)</button></div>
-      <${Async} q=${preds} what="Scores">${(d) => html`
-        <${Table} columns=${[{ label: "When", render: (r) => html`<span class="small">${when(r.created_at)}</span>` },
-          { label: "Score", render: (r) => (r.request_status === "success" ? html`<strong>${fmt.n(r.score, 1)}</strong> ${r.status_label === "good" ? "Good" : "Bad"}` : html`<${Status} s="problem">${fmt.title(r.request_status)}<//>`) },
-          { label: "Where from", render: (r) => html`${r.traffic_type === "production" ? "Real user" : r.traffic_type === "synthetic" ? html`<span class="tag sim">Practice data</span>` : fmt.title(r.traffic_type)}` },
-          { label: "Model version", render: (r) => html`<span class="tiny">${r.model_version || "–"}</span>` },
-          { label: "ID", render: (r) => html`<code class="tiny" title=${r.prediction_id}>${fmt.short(r.prediction_id, 8)}</code>` },
-          { label: "README fingerprint", render: (r) => html`<code class="tiny" title=${r.input_sha256}>${fmt.short(r.input_sha256, 10)}</code>` }]}
-          rows=${d.predictions} empty="No scores recorded yet." />
-        <p class="tiny muted">${fmt.int(d.total)} score(s) recorded in total.</p>`}<//>`;
-  }
+      <${Head} meta=${meta} />
+      <div class="flow simple">
+        <div class="step"><b>README</b>never stored</div>
+        <div class="step"><b>Fingerprint</b>SHA-256 of the text</div>
+        <div class="step"><b>Prediction ID</b>sent back with every answer</div>
+        <div class="step"><b>Record</b>time, score, model version, code version</div>
+      </div>
+      <div class="try">
+        <h3 class="h-plain" style=${{ marginTop: 0 }}>Try it: score a README and find its record</h3>
+        <textarea class="code" style=${{ minHeight: "90px" }} value=${text} onChange=${(e) => setText(e.target.value)} placeholder="Paste a README"></textarea>
+        <div class="toolbar" style=${{ marginTop: "10px" }}>
+          <button class="btn primary small" onClick=${scoreAndTrace} disabled=${busy || !text.trim()}>${busy ? "Scoring…" : "Score and trace"}</button>
+          <button class="btn quiet small" onClick=${() => setText(RQA.SAMPLE_README)}>Use an example</button>
+          <span class="tiny muted">This is a real request, recorded as LOCAL use.</span></div>
+        ${err && html`<div class="notice error">${err}</div>`}
+        ${mine && html`<div class="notice ok"><strong>Score ${fmt.n(mine.score, 1)} (${fmt.title(mine.status)}).</strong> Prediction ID <code>${mine.id}</code>.
+          Fingerprint computed in your browser: <code>${fmt.short(mine.hash, 16)}</code>. The matching record is highlighted below.</div>`}
+      </div>
 
-  // ================================================================== 2. Our model versions
-  S.gov_versions = function Versions({ meta }) {
+      <div class="toolbar" style=${{ marginTop: "20px" }}>
+        <input type="search" style=${{ flex: 1, minWidth: "260px" }} placeholder="Find by prediction ID, fingerprint or model version" value=${find} onInput=${(e) => setFind(e.target.value)} aria-label="Find a record" />
+        <button class="btn secondary small" onClick=${() => exp("csv")}>Download (CSV)</button>
+        <button class="btn secondary small" onClick=${() => exp("json")}>Download (JSON)</button>
+      </div>
+      ${msg && html`<div class="notice">${msg}</div>`}
+      <${Async} q=${preds} what="Prediction records">${(d) => {
+        const rows = d.predictions.filter((r) => !f || [r.prediction_id, r.input_sha256, r.model_version, r.code_version].join(" ").toLowerCase().includes(f));
+        return html`
+          <${Table} max=${100} columns=${[{ label: "When", render: (r) => html`<span class="small">${when(r.created_at)}</span>` },
+            { label: "Prediction ID", render: (r) => html`<code class="tiny" title=${r.prediction_id}>${fmt.short(r.prediction_id, 13)}</code>` },
+            { label: "Input fingerprint", render: (r) => html`<code class="tiny" title=${r.input_sha256}>${fmt.short(r.input_sha256, 12)}</code>` },
+            { label: "Result", render: (r) => (r.request_status === "success" ? html`<strong>${fmt.n(r.score, 1)}</strong> ${fmt.title(r.status_label)}` : html`<${Status} s="no">${fmt.title(r.request_status)}<//>`) },
+            { label: "Model version", render: (r) => html`<span class="tiny">${r.model_version || "–"}</span>` },
+            { label: "Code", render: (r) => html`<code class="tiny">${fmt.short(r.code_version, 8)}</code>` },
+            { label: "Source", render: (r) => r.traffic_type === "production" ? "Real user" : /synthetic/.test(r.traffic_type) ? html`<span class="tag sim">SIMULATED</span>` : html`<span class="tag local">${fmt.title(r.traffic_type)}</span>` }]}
+            rows=${rows} rowClass=${(r) => (mine && r.prediction_id === mine.id ? "trace-hl" : "")} empty=${f ? "No record matches." : "No scores recorded yet."} />
+          <p class="tiny muted">${f ? `${rows.length} matching of ` : ""}${fmt.int(d.total)} record(s) in total; newest 300 shown. The README text is never stored.</p>`;
+      }}<//>`;
+  };
+
+  // ================================================================== 14 Rollback
+  S.rollback = function Rollback({ meta }) {
     const auth = RQA.useAuth();
     const [tick, setTick] = useState(0);
     const active = RQA.usePublicTick("/model/active", tick);
@@ -181,7 +213,9 @@
     const env = auth.env || {};
     const refresh = () => setTick((t) => t + 1);
     return html`
-      <${RQA.SectionHead} back=${BACK} title=${meta.title} lede="Which version is in use, which ones are approved, and how to go back to an earlier one." />
+      <${Head} meta=${meta} />
+      ${env.mode !== "demo" && html`<${DemoVersions} />`}
+      <h3 class="h-plain">${env.mode === "demo" ? "Versions in the DEMO registry" : "Versions in the real registry"} <${RQA.Source} kind=${env.mode === "demo" ? "demo" : "local"} /></h3>
       <${Async} q=${models} what="The model versions">${(m) => { const servedV = String(((active.data || {}).serving || {}).classifier_version || ""); return html`
         <${InUse} m=${m} active=${active.data} demo=${env.mode === "demo"} />
         <h3 class="h-plain">All versions</h3>
@@ -206,7 +240,7 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
           : html`<div class="notice" style=${{ marginTop: "28px" }}><strong>You can look, but not change.</strong> Only an administrator can go back to an earlier version.
               If you try, the system says no and records the attempt.</div>`}`; }}<//>
 
-      <h3 class="h-plain">Times we went back</h3>
+      <h3 class="h-plain">Rollback history</h3>
       <${Async} q=${rbs} what="History">${(d) => d.rollbacks.length === 0 ? html`<${Empty} title="Never">Nobody has gone back to an earlier version here.<//>` : html`
         <div class="event-list">
           <div class="event-row head plain"><span>What</span><span>Who</span><span>When</span><span>Result</span></div>
@@ -216,9 +250,34 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
             <span><${Outcome} o=${r.outcome} />${r.verified ? html`<div class="tiny muted">Tested afterwards ✓</div>` : ""}${r.refused_because ? html`<div class="tiny muted">${r.refused_because}</div>` : ""}</span>
           </div>`)}</div>`}<//>
 
-      <h3 class="h-plain">About the model</h3>
-      <${ModelDocs} q=${docs} />`;
+      <${More} label="Model lifecycle (8 steps)"><${Journey} /><//>
+      <${More} label="Model card and rules"><${ModelDocs} q=${docs} /><//>`;
   };
+
+  // In the project, only the DEMO registry has versions 1, 2 and 3: show them read-only.
+  function DemoVersions() {
+    const q = RQA.useAdmin("/admin/registries");
+    return html`<${Async} q=${q} what="DEMO registry">${(d) => {
+      const r = d.registries.find((x) => x.kind === "demo");
+      if (!r || !r.available) return html`<div class="notice warn">The DEMO registry has not been made on this computer yet. Double-click <code>phase3/scripts/rollback_demo.command</code>.</div>`;
+      const m = r.models.find((x) => /classifier/.test(x.name)) || r.models[0];
+      const prod = (m.aliases || {}).production;
+      return html`<section class="panel">
+        <div class="panel-head"><div class="titles"><h3>Versions 1, 2 and 3 (DEMO registry)</h3>
+          <div class="sub">A separate copy made to show rollback. Read-only here.</div></div><div class="tools"><${RQA.Source} kind="demo" /></div></div>
+        <div class="panel-body">
+          <div class="version-list">${m.versions.slice().reverse().map((v) => html`<div key=${v.version} class=${"version" + (v.version === prod ? " on" : "")}>
+            <div class="vn">v${v.version}</div>
+            <div><span class="tiny muted">Aliases</span><br />${v.aliases.length ? v.aliases.map((a) => html`<span key=${a} class=${"alias " + a}>@${a}</span>`) : "–"}</div>
+            <div><span class="tiny muted">Approved?</span><br />${v.approval_status === "approved" ? html`<${Status} s="yes" />` : html`<${Status} s="waiting">Not approved<//>`}</div>
+            <div><span class="tiny muted">In use (DEMO)?</span><br />${v.version === prod ? html`<${Status} s="yes" />` : html`<${Status} s="no" />`}</div>
+            <div class="small muted">${v.demo_note || v.approval_reason || ""}</div></div>`)}</div>
+          <p class="small" style=${{ marginTop: "12px" }}><strong>To run the rollback:</strong> double-click <code>phase3/scripts/rollback_demo.command</code>.
+            It opens this page on the DEMO server, where you can do the dry run, smoke test, rollback, verification and see the audit entry.</p>
+          <p class="tiny muted">All three versions hold the same Model A files: the demo shows the process, not a better model. Both models (classifier and regressor) move together.</p>
+        </div></section>`;
+    }}<//>`;
+  }
 
   function InUse({ m, active, demo }) {
     const s = (active && active.serving) || {};
@@ -228,7 +287,7 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
         <div class="eyebrow">In use right now</div>
         <div class="big">${prod ? "Version " + m.active.version : s.classifier_version ? "Version " + s.classifier_version : "Model A"}</div>
         <p class="small" style=${{ margin: "6px 0 0" }}>${prod
-          ? html`Approved and in use${demo ? " (demo copy)" : ""}.`
+          ? html`Approved and in use${demo ? " (DEMO registry)" : ""}.`
           : html`This version is ready but <strong>not approved yet</strong>. No version has been officially put into use, so there is nothing to go back from.`}</p>
       </div>
       <div class="hero-card-side">
@@ -274,7 +333,7 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
       To see how it works, open the demo: double-click <code>phase3/scripts/rollback_demo.command</code>. It uses a copy, so the real project is never changed.</div>`;
 
     return html`<section class="panel steps-panel" style=${{ marginTop: "28px" }}>
-      <div class="panel-head"><div class="titles"><h3>Go back to an earlier version</h3><div class="sub">For when the current version causes problems.</div></div>
+      <div class="panel-head"><div class="titles"><h3>Roll back to an earlier version</h3><div class="sub">For when the version in use causes problems.</div></div>
         <div class="tools"><${RQA.Source} kind=${(auth.env || {}).mode === "demo" ? "demo" : "live"} /></div></div>
       <div class="panel-body">
         ${eligible.length === 0 ? html`<${Empty} title="No earlier approved version">There is nothing to go back to.<//>` : html`
@@ -286,25 +345,39 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
           <li><div class="step-t">Say why</div>
             <textarea id="rb-reason" rows="2" value=${reason} disabled=${busy} placeholder="For example: version ${m.active.version} gives strange scores" onChange=${(e) => setReason(e.target.value)}></textarea>
             <div class="tiny muted">At least 10 characters. It is saved with the record.</div></li>
-          <li><div class="step-t">Check it is safe</div>
-            <button class="btn secondary" onClick=${() => call(true)} disabled=${busy || !target || reason.trim().length < 10}>${busy && !checkOk ? "Checking…" : "Check it is safe"}</button>
+          <li><div class="step-t">Dry run and smoke test</div>
+            <button class="btn secondary" onClick=${() => call(true)} disabled=${busy || !target || reason.trim().length < 10}>${busy && !checkOk ? "Checking…" : "Run the dry run"}</button>
             ${checked && checked.target === target && html`<div class=${"notice " + (checked.ok ? "ok" : "error")} style=${{ marginTop: "10px" }} role="status">
-              ${checked.ok ? html`<strong>Safe to restore.</strong> Version ${target} is approved, uses the same pass mark (61), and loaded and scored a test README without errors. Nothing was changed yet.`
+              ${checked.ok ? html`<strong>Safe to roll back.</strong> Version ${target} is approved and uses the same pass mark (61). Nothing was changed.
+                  <div class="small" style=${{ marginTop: "6px" }}>Smoke test: version ${target} loaded and scored ${checked.scores.length} test README(s) without errors${checked.scores.length ? ": " + checked.scores.map((x) => fmt.n(typeof x === "object" ? x.score : x, 1)).join(", ") : ""}.</div>`
                 : html`<strong>Not safe.</strong> ${checked.text}`}</div>`}</li>
-          <li><div class="step-t">Restore it</div>
-            <button class="btn primary" onClick=${restore} disabled=${busy || !checkOk}>${busy && checkOk ? html`<span class="spinner"></span> Restoring…` : "Restore version " + target}</button>
-            ${!checkOk && html`<div class="tiny muted">Run the safety check first.</div>`}</li>
-          <li><div class="step-t">Did it work?</div>
-            ${done ? html`<div class="notice ok" role="status"><strong>Yes, it worked.</strong> We switched from version ${done.previous_version} to version ${done.selected_version},
-                then scored a test README to prove the app really uses it.</div>`
+          <li><div class="step-t">Roll back</div>
+            <button class="btn primary" onClick=${restore} disabled=${busy || !checkOk}>${busy && checkOk ? html`<span class="spinner"></span> Rolling back…` : "Roll back to version " + target}</button>
+            ${!checkOk && html`<div class="tiny muted">Run the dry run first.</div>`}</li>
+          <li><div class="step-t">Verification</div>
+            ${done ? html`<div class="notice ok" role="status"><strong>Verified.</strong> Switched from version ${done.previous_version} to version ${done.selected_version},
+                then scored a test README to prove the app really uses it${done.post_switch_verification && done.post_switch_verification.ok === false ? " (verification failed)" : ""}.
+                The app now reports <code>${(done.serving_now || {}).model_version || "–"}</code>.</div>`
               : err ? html`<div class="notice error" role="alert"><strong>It did not work.</strong> ${err} If the switch had started, the app was put back automatically.</div>`
               : html`<span class="small muted">You will see the result here.</span>`}</li>
-          <li><div class="step-t">The version now in use</div>
-            <span class="big-inline">${active && active.serving ? "Version " + (m.active.version ?? "?") : "–"}</span>
-            ${done && html`<${More}><${KV} items=${[["App reports", (done.serving_now || {}).model_version], ["Record number", done.audit_event_id]]} /><//>`}</li>
+          <li><div class="step-t">Audit entry</div>
+            ${done ? html`<${AuditEntry} id=${done.audit_event_id} />` : html`<span class="small muted">The rollback's audit record appears here.</span>`}</li>
         </ol>`}
       </div>
     </section>`;
+  }
+
+  function AuditEntry({ id }) {
+    const q = RQA.useAdmin("/admin/audit?event_type=rollback&limit=20", [id]);
+    return html`<${Async} q=${q} what="Audit entry">${(d) => {
+      const e = (d.events || []).find((x) => x.event_id === id) || (d.events || [])[0];
+      if (!e) return html`<span class="small muted">Not found.</span>`;
+      return html`<div class="event-detail" style=${{ margin: 0 }}>
+        <${KV} items=${[["Action", e.action], ["Who", e.actor], ["When", when(e.created_at)], ["Result", html`<${Outcome} o=${e.outcome} />`],
+          ["Model version", e.model_version], ["Reason", e.reason], ["Record number", e.seq != null ? "#" + e.seq : "–"],
+          ["Fingerprint", html`<code class="tiny">${fmt.short(e.record_hash, 20)}</code>`]]} />
+        <a class="small" href="#/admin/auditing">See it in 12. Auditing →</a></div>`;
+    }}<//>`;
   }
 
   function ModelDocs({ q }) {
@@ -335,12 +408,12 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
     Available: ["Can the right people access them?", "Administrators and auditors can read and download them here."],
   };
 
-  S.gov_records = function Records({ meta }) {
+  function Records() {
     const [tick, setTick] = useState(0);
     const q = RQA.useAdmin("/admin/integrity", [tick]);
     const [open, setOpen] = useState(null);
     return html`
-      <${RQA.SectionHead} back=${BACK} title=${meta.title} lede="Nine questions about our records. The system checks them live each time you open this page." />
+      <p class="small muted">Nine questions about our records (the ALCOA+ principles), checked live each time you open this tab.</p>
       <${Async} q=${q} what="The record checks">${(r) => {
         const yes = r.principles.filter((p) => p.status === "implemented" && p.checks_passed).length;
         const partly = r.principles.filter((p) => p.status === "partial" && p.checks_passed).length;
@@ -378,7 +451,7 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
           <p class="tiny muted" style=${{ marginTop: "18px" }}>These questions follow the ALCOA+ principles for trustworthy records. This is our own check for a student
             project, not an official certificate or a claim to meet any regulation.</p>`;
       }}<//>`;
-  };
+  }
 
   // ================================================================== 4. Our model's journey
   // Eight plain steps built from the ten lifecycle stages the backend reports.
@@ -402,10 +475,10 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
         ? `On ${fmt.int(tm.n_test)} READMEs it had never seen, it chose Good or Bad correctly ${fmt.pct(tm.classification.accuracy, 0)} of the time. Its scores were off by ${fmt.n(tm.regression && tm.regression.mae, 1)} points on average.`
         : "Test results are not available on this server."];
       case 2: return st("monitoring") === "done" ? ["done", "We check real use regularly for problems."]
-        : st("issue") === "simulated" ? ["practice", "We built the health checks and tried them on made-up READMEs. They found the problems we planted. Real-user checks start when enough people use the app."]
+        : st("issue") === "simulated" ? ["practice", "Drift checks are built and were tested on SIMULATED READMEs. They found the drift we planted. Real-user checks start when enough people use the app."]
         : ["progress", "The health checks are built. They need more real use before they can run."];
       case 3: return st("candidate") === "done" ? ["done", "A new version was trained."]
-        : st("candidate") === "partial" ? ["tested", "We rebuilt the model once to prove the process works. No new version was needed yet."]
+        : st("candidate") === "partial" ? ["tested", "We rebuilt the model once (a test rebuild) to prove the process works. No new version was needed yet."]
         : ["not_yet", "No new version has been prepared."];
       case 4: return st("evaluation") === "done" ? [st("candidate") === "done" ? "done" : "tested", "We compared the rebuilt model with Model A on the same test READMEs. They matched."]
         : ["not_yet", "No comparison yet."];
@@ -420,17 +493,16 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
     }
   }
 
-  S.gov_journey = function Journey({ meta }) {
+  function Journey() {
     const q = RQA.useAdmin("/admin/lifecycle/stages");
     const ov = RQA.useAdmin("/admin/overview");
     const [open, setOpen] = useState(null);
     const demo = ((RQA.useAuth().env) || {}).mode === "demo";
     return html`
-      <${RQA.SectionHead} back=${BACK} title=${meta.title} lede="How a model is born, checked, replaced and, if needed, brought back." />
       <div class="legend" style=${{ marginBottom: "18px" }}>
         <span><${Status} s="done" /> really happened</span>
         <span><${Status} s="tested" /> tried out, to prove it works</span>
-        <span><${Status} s="demo" /> shown in the demo copy</span>
+        <span><${Status} s="demo" /> shown in the DEMO registry</span>
         <span><${Status} s="not_yet" /></span>
       </div>
       <${Async} q=${q} what="The journey">${(d) => {
@@ -448,14 +520,14 @@ python -m phase3.pipeline.governance promote --candidate ID --by "Name" --execut
               ${open === i && html`<div class="proof">
                 ${evs.length ? html`${evs.map((e) => html`<div class="proof-line" key=${e.event_id}><${Outcome} o=${e.outcome} />
                     <span><strong>${RQA.eventName(e.event_type)}</strong> · <span class="small muted">${when(e.created_at)} · ${e.actor}</span><br /><span class="small">${e.action}</span></span></div>`)}`
-                  : html`<p class="small muted" style=${{ margin: 0 }}>${i === 1 ? "See section 03, Models we tried, for the full test results."
-                      : state === "practice" ? "See section 06, Is our model working properly?, for the practice test."
-                      : extra ? "Nothing recorded yet. Double-click phase3/scripts/rollback_demo.command to see this step in the demo copy." : "Nothing recorded yet."}</p>`}
+                  : html`<p class="small muted" style=${{ margin: 0 }}>${i === 1 ? "See 4. Model Comparisons, Selection and Evaluation."
+                      : state === "practice" ? "See 9. Drift Detection, Calculations and Explainability."
+                      : extra ? "Nothing recorded yet. Double-click phase3/scripts/rollback_demo.command to see this step in the DEMO registry." : "Nothing recorded yet."}</p>`}
                 <${More}>${def.keys.map((k) => by[k] && html`<p class="small" key=${k}><strong>${by[k].title}:</strong> ${by[k].summary}</p>`)}<//>
               </div>`}
             </div>
           </li>`;
         })}</ol>`;
       }}<//>`;
-  };
+  }
 })();

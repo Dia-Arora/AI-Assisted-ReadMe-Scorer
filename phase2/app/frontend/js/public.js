@@ -18,7 +18,7 @@
           ${link("#/", "home", "Overview")}
           ${link("#/analyze", "analyze", "Analyse a README")}
           ${link("#/method", "method", "How it works")}
-          ${link("#/admin/overview", "admin", "MLOps Control Centre", "admin-link")}
+          ${link("#/admin/problem", "admin", "MLOps Control Centre", "admin-link")}
         </nav>
       </div></header>`;
   };
@@ -36,7 +36,7 @@
         <div>
           <h4>Project</h4>
           <div><a href="#/method">How the analyzer works</a></div>
-          <div><a href="#/admin/overview">MLOps Control Centre</a> <span class="muted">(sign-in required)</span></div>
+          <div><a href="#/admin/problem">MLOps Control Centre</a> <span class="muted">(sign-in required)</span></div>
           <div><a href="/docs">API documentation</a></div>
         </div>
       </div></footer>`;
@@ -346,7 +346,7 @@
             <div class="pull">What the score is not: a human review. It reproduces the dataset's rule-based score,
               which rewards length and structure. A short, excellent README can score low.</div>
             <p class="small muted">The full engineering story (data versions, experiments, monitoring, governance) is
-              in the <a href="#/admin/overview">MLOps Control Centre</a>, which needs an administrator or auditor token.</p>
+              in the <a href="#/admin/problem">MLOps Control Centre</a>, which needs an administrator or auditor token.</p>
           </div>
         </section>
       </main>`;

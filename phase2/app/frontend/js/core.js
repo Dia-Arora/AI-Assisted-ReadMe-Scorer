@@ -64,7 +64,7 @@
   // "#/", "#/analyze", "#/method", "#/admin/<section>". Old "#admin" links still work.
   function parseHash() {
     let h = window.location.hash || "#/";
-    if (h === "#admin") h = "#/admin/governance";
+    if (h === "#admin") h = "#/admin/problem";
     const parts = h.replace(/^#\/?/, "").split("/").filter(Boolean);
     return { parts, area: parts[0] === "admin" ? "admin" : "public", page: parts[0] || "home", section: parts[1] || "overview" };
   }
@@ -139,4 +139,15 @@
     a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
+
+  // A small hand-written README for the "Use an example" buttons (not from the dataset).
+  RQA.SAMPLE_README = [
+    "# tinycsv", "", "![build](https://img.shields.io/badge/build-passing-green)", "",
+    "A tiny, fast CSV reader for Python with no dependencies.", "",
+    "## Installation", "", "```bash", "pip install tinycsv", "```", "",
+    "## Usage", "", "```python", "import tinycsv", "rows = tinycsv.read('data.csv')", "print(rows[0])", "```", "",
+    "## Features", "", "- Reads files of any size", "- Handles quoted fields", "- Pure Python", "",
+    "## Contributing", "", "Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).", "",
+    "## License", "", "MIT",
+  ].join("\n");
 })();

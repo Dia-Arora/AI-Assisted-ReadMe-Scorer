@@ -5,14 +5,24 @@
   const { useState, useEffect } = React;
 
   // Where a number comes from. Every panel in the Control Centre carries one.
+  // The same four words are used everywhere for where something runs:
+  //   LIVE       on the public Render app (main branch) right now
+  //   LOCAL      only on this computer (this Control Centre, MLflow, the records)
+  //   SIMULATED  made-up READMEs or traffic, never real users
+  //   DEMO       the separate demo copy of the model registry (rollback demo)
+  // and, for single numbers: "Read now" (asked from this server just now),
+  // "Saved results" (project files) and "Estimate" (a guess without answers).
   const SOURCES = {
-    live: ["live", "Live", "Read just now from the running app, its records or the model store"],
+    deployed: ["live", "LIVE", "Runs online now: the public Render app (main branch) or GitHub Actions"],
+    local: ["local", "LOCAL", "Runs only on this computer"],
+    simulated: ["sim", "SIMULATED", "Made-up READMEs or traffic. Never real users"],
+    demo: ["demo", "DEMO", "Uses the separate demo copy of the model registry. The real registry is never changed"],
+    live: ["now", "Read now", "Read just now from this server, its records or its model registry"],
     project_record: ["record", "Saved results", "Read from files the project produced (reports, results, data versions)"],
     documentation: ["doc", "About", "A short explanation written for this page"],
-    simulated: ["sim", "Practice data", "Made-up READMEs used to test the checks. Not real users"],
-    demo: ["demo", "Demo copy", "A copy of the model store made only to show going back to an earlier version"],
     estimated: ["est", "Estimate", "A guess made without knowing the right answers"],
   };
+  SOURCES.live_site = SOURCES.deployed;
   RQA.Source = function Source({ kind }) {
     const s = SOURCES[kind] || SOURCES.documentation;
     return html`<span class=${"tag " + s[0]} title=${s[2]}>${s[1]}</span>`;
@@ -244,7 +254,7 @@
   const STATUS = {
     done: ["good", "Done"], yes: ["good", "Yes"], working: ["good", "Working"], same: ["good", "Same result"],
     progress: ["warn", "In progress"], partly: ["warn", "Partly"], waiting: ["warn", "Waiting"],
-    tested: ["test", "Tested"], practice: ["test", "Tested on practice data"],
+    tested: ["test", "Tested"], practice: ["test", "Tested on simulated data"], match: ["good", "MATCH"], mismatch: ["bad", "MISMATCH"],
     demo: ["demo", "Demo available"], demo_done: ["demo", "Done in the demo"],
     not_yet: ["none", "Not yet"], no: ["none", "No"],
     problem: ["bad", "Problem found"], down: ["bad", "Not working"], different: ["bad", "Different"],
@@ -265,15 +275,16 @@
     feedback_added: "Someone sent feedback",
     feedback_validated: "Feedback was checked by a person",
     monitoring_run: "We checked the model's health",
-    retrain_trigger_evaluated: "We checked if the model needs teaching again",
-    retrain_trigger_simulated: "Practice check: does the model need teaching again?",
+    retrain_trigger_evaluated: "We checked if the model needs retraining",
+    retrain_trigger_simulated: "Simulated check: does the model need retraining?",
+    reproducibility_check: "Reproducibility check (Run A vs Run B)",
     training_run: "A model was trained",
     candidate_created: "A new version was prepared",
     evaluation: "Two model versions were compared",
   };
   RQA.eventName = (t) => RQA.EVENT_NAMES[t] || fmt.title(t);
   // Was it successful?
-  RQA.OUTCOME_WORDS = { success: ["good", "Yes"], dry_run: ["test", "Safety check only"], rejected: ["warn", "Refused"],
+  RQA.OUTCOME_WORDS = { success: ["good", "Yes"], dry_run: ["test", "Dry run only"], rejected: ["warn", "Refused"],
     denied: ["bad", "Blocked"], failed: ["bad", "Failed"] };
   RQA.Outcome = function Outcome({ o }) {
     if (!o) return html`<span class="status none" title="Older records did not save this">Not recorded</span>`;
