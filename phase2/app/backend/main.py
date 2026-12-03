@@ -5,12 +5,19 @@ Run from the project root (venv active):
 Swagger UI: http://127.0.0.1:8000/docs   Frontend: http://127.0.0.1:8000/ui/
 
 Every prediction goes through phase2/src/safe_predict.py (see service.py).
+
+Phase 3 (phase3/core/integration.py) adds prediction/audit logging, Prometheus metrics
+(GET /metrics), POST /feedback and POST /explain. It is optional: if it cannot be imported
+the API runs exactly as in Phase 2. Response bodies are unchanged; a successful prediction
+also gets an X-Prediction-ID header.
 """
+import logging
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -28,10 +35,23 @@ MAX_BODY_BYTES = 6 * MAX_CHARS            # JSON escaping can grow the text; har
 
 service = ModelService()
 
+# ---------------------------------------------------------------- Phase 3 (optional)
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+try:
+    from phase3.core.integration import Phase3Integration
+    phase3 = Phase3Integration(service=service, app_version=VERSION)
+except Exception:                          # Phase 3 missing/broken: serve Phase 2 unchanged
+    logging.getLogger(__name__).exception("Phase 3 integration disabled")
+    phase3 = None
+
 
 @asynccontextmanager
 async def lifespan(app):
     service.load()                         # fail fast if models are missing or changed
+    if phase3 is not None:
+        phase3.on_startup()
     yield
 
 
@@ -193,33 +213,48 @@ def health():
 
 @app.post("/predict", response_model=PredictResponse, responses=ERRORS,
           summary="Predict from README text")
-def predict(req: PredictRequest):
-    return service.predict(req.text)
+def predict(req: PredictRequest, response: Response):
+    if phase3 is None:
+        return service.predict(req.text)
+    return phase3.predict("/predict", req.text, service.predict, response)
 
 
 @app.post("/predict/file", response_model=PredictResponse, responses=ERRORS,
           summary="Predict from an uploaded README file (.md, .markdown, .txt, .rst)")
-def predict_file(file: UploadFile = File(..., description="README file, UTF-8")):
+def predict_file(response: Response,
+                 file: UploadFile = File(..., description="README file, UTF-8")):
     name = file.filename or ""
     if not name.lower().endswith(ALLOWED_EXTENSIONS):
-        return error(415, "unsupported_file_type",
-                     f"'{name}' is not a README text file. Allowed: "
-                     + ", ".join(ALLOWED_EXTENSIONS))
+        return _rejected(415, "unsupported_file_type",
+                         f"'{name}' is not a README text file. Allowed: "
+                         + ", ".join(ALLOWED_EXTENSIONS))
     data = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
-        return error(413, "input_too_large",
-                     f"File is larger than {MAX_UPLOAD_BYTES:,} bytes.")
+        return _rejected(413, "input_too_large",
+                         f"File is larger than {MAX_UPLOAD_BYTES:,} bytes.")
     if not data:
-        return error(422, "invalid_input", "The uploaded file is empty.")
+        return _rejected(422, "invalid_input", "The uploaded file is empty.")
     if data.startswith(b"\xef\xbb\xbf"):
         data = data[3:]                     # strip UTF-8 BOM
-    return service.predict(data)            # bytes are decoded/validated by safe_predict
+    if phase3 is None:
+        return service.predict(data)        # bytes are decoded/validated by safe_predict
+    return phase3.predict("/predict/file", data, service.predict, response)
+
+
+def _rejected(status, code, message):
+    """Error response for /predict/file's own checks (also recorded by Phase 3)."""
+    if phase3 is not None:
+        phase3.log_rejection("/predict/file", status, message)
+    return error(status, code, message)
 
 
 @app.get("/ui", include_in_schema=False)
 def ui_redirect():
     return RedirectResponse("/ui/")
 
+
+if phase3 is not None:
+    phase3.install(app)                     # /metrics, /feedback, /explain, HTTP metrics
 
 if FRONTEND_DIR.exists():
     app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="ui")

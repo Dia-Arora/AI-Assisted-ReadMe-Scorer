@@ -1,0 +1,113 @@
+# Phase 3 configuration (monitoring, explainability, retraining, governance).
+#
+# Every value here can be read by the Phase 3 code without touching Phase 1/2 settings.
+# Environment variables override the storage/runtime values (see phase3/core/settings.py).
+# Nothing in this file changes Model A, its threshold (61) or its borderline band (56-66):
+# those are read from models/selection.json and phase2/app/backend/service.py.
+
+storage:
+  # SQLAlchemy URL. Override with PHASE3_DB_URL (for example a hosted PostgreSQL database).
+  # Relative sqlite paths are resolved against the project root.
+  db_url: sqlite:///phase3/outputs/phase3.db
+  # Keep at most this many characters of an error message in a prediction record.
+  max_error_chars: 500
+
+logging:
+  # Python logging level for the "phase3" logger. Override with PHASE3_LOG_LEVEL.
+  level: INFO
+  # Optional rotating log file (relative to the project root). Override with PHASE3_LOG_FILE.
+  # Empty = log to stderr only (what Render/Docker collect).
+  file: ""
+
+reference:
+  # Reference data for NannyML: Phase 1 splits the models were NOT fitted on.
+  # val (139) + test (141) = 280 labelled READMEs with Model A predictions.
+  splits: [val, test]
+
+monitoring:
+  # NannyML chunking. Size-based chunks, because traffic is low and irregular.
+  chunk_size: 40
+  # Refuse to run drift/performance estimation with fewer analysis rows than this.
+  # A single README can never "be drift": drift is a property of a batch.
+  min_analysis_rows: 80
+  # Monitored model inputs. TF-IDF (20,000 columns) is not monitored column by column;
+  # the 14 structure features + two text-coverage summaries are.
+  feature_columns:
+    - n_chars
+    - n_words
+    - n_lines
+    - n_headings
+    - n_code_blocks
+    - n_links
+    - n_images
+    - n_list_items
+    - n_table_rows
+    - has_badges
+    - has_install_section
+    - has_usage_section
+    - has_license_section
+    - has_contributing_section
+    - vocab_coverage
+    - tfidf_nonzero
+  categorical_columns:
+    - has_badges
+    - has_install_section
+    - has_usage_section
+    - has_license_section
+    - has_contributing_section
+  # KS for counts/ratios, chi2 for 0/1 features. Jensen-Shannon is not used by default:
+  # with ~280 reference rows NannyML's default (reference-chunk std) thresholds raised
+  # alerts on 24-78% of checks on SAME-distribution data (val -> test; see
+  # phase3/docs/NANNYML_COMPATIBILITY.md).
+  continuous_methods: [kolmogorov_smirnov]
+  categorical_methods: [chi2]
+  # KS alert threshold = two-sample KS critical value at this significance level, for the
+  # actual chunk and reference sizes (instead of NannyML's reference-chunk std rule).
+  # chi2 alerts use NannyML's built-in p < 0.05 rule.
+  ks_alpha: 0.01
+  # Classifier performance estimation (CBPE): metrics NannyML supports for binary problems.
+  cbpe_metrics: [roc_auc, f1, accuracy]
+  # Regressor performance estimation (DLE): uses the monitored features + the prediction.
+  dle_metrics: [mae, rmse]
+
+triggers:
+  # Retraining-trigger thresholds. These are PROVISIONAL: they have not been validated
+  # against real drifted data (the synthetic dataset has not arrived yet).
+  # Number of monitored features that must raise a drift alert in the latest chunk.
+  min_drifted_features: 3
+  # Multivariate (PCA reconstruction) drift alert in the latest chunk counts as a trigger.
+  use_multivariate_alert: true
+  # Estimated performance drop vs. the reference mean (absolute).
+  max_estimated_f1_drop: 0.05
+  max_estimated_mae_increase: 1.0
+  # Actual performance from validated human feedback (needs at least min_validated_labels).
+  min_validated_labels: 50
+  max_actual_macro_f1_drop: 0.05
+  max_actual_mae_increase: 1.0
+  # Do not trigger again within this many days of the previous trigger / retraining run.
+  cooldown_days: 14
+  # Do not retrain unless at least this many NEW eligible validated samples exist.
+  min_new_eligible_samples: 50
+
+retraining:
+  # Approved training data (DVC-tracked). Model A was fitted on train.csv only.
+  training_split: train
+  # Frozen evaluation set used to compare candidate vs production on equal terms.
+  # It is the same test set behind Model A's reported 0.9003 / 4.1762.
+  evaluation_split: test
+  # Label sources that may be used as ground truth for retraining.
+  eligible_label_sources: [human_validated]
+  # Random seed (params.yaml split.seed is 42; Model A used it).
+  seed: 42
+  # MLflow experiment for retraining runs (separate from Phase 1/2 experiments).
+  mlflow_experiment: readme-quality-phase3-retraining
+  # Candidate artifacts are saved here, never in models/.
+  candidates_dir: phase3/outputs/candidates
+
+governance:
+  # Promotion criteria for a candidate (all must hold) - and a human must still approve.
+  max_macro_f1_drop: 0.005      # candidate test macro-F1 >= production - 0.005
+  max_mae_increase: 0.10        # candidate test MAE <= production + 0.10
+  # The threshold and borderline band must stay exactly as approved.
+  required_threshold: 61.0
+  required_borderline_band: [56.0, 66.0]

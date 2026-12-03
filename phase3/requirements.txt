@@ -1,0 +1,5 @@
+# Phase 3 packages for the MAIN project environment (.venv), on top of requirements.txt
+# and phase2/app/requirements.txt. Neither changes any pinned Model A dependency
+# (checked with `uv pip install --dry-run`).
+prometheus-client==0.26.0   # /metrics (also in phase2/deploy/requirements-docker.txt)
+shap==0.54.1                # explanations (offline + optional POST /explain)

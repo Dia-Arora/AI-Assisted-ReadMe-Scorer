@@ -4,3 +4,4 @@ uvicorn[standard]>=0.30
 python-multipart>=0.0.9   # file uploads
 httpx>=0.27               # FastAPI TestClient (tests, example generation)
 # screenshots only (run with `uv run --with websocket-client ...`): websocket-client
+prometheus-client>=0.20      # Phase 3: /metrics (phase3/core/metrics.py)

@@ -22,6 +22,11 @@
 !phase2/app/frontend/styles.css
 !phase2/deploy/requirements-docker.txt
 !phase2/deploy/check_container.py
+!phase3/__init__.py
+!phase3/config/phase3.yaml
+!phase3/core/
+!phase3/pipeline/__init__.py
+!phase3/pipeline/feedback.py
 
 **/__pycache__
 **/.DS_Store
