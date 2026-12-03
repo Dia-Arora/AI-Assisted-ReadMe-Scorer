@@ -1,7 +1,7 @@
 {
-  "started_at": "2026-12-03T19:23:23+00:00",
-  "finished_at": "2026-12-03T19:26:29+00:00",
-  "code_version": "df2b91f+dirty",
+  "started_at": "2026-12-03T20:12:58+00:00",
+  "finished_at": "2026-12-03T20:16:52+00:00",
+  "code_version": "3021d4f+dirty",
   "branch": "feature/frontend-redesign",
   "python": "3.12.14",
   "all_passed": true,
@@ -15,7 +15,7 @@
       "xfailed": 0,
       "errors": 0,
       "exit_code": 0,
-      "seconds": 6.9
+      "seconds": 22.6
     },
     {
       "suite": "Phase 2 (phase2/tests)",
@@ -26,7 +26,7 @@
       "xfailed": 6,
       "errors": 0,
       "exit_code": 0,
-      "seconds": 22.2
+      "seconds": 22.1
     },
     {
       "suite": "Phase 2 API (phase2/app/backend/tests)",
@@ -37,7 +37,7 @@
       "xfailed": 0,
       "errors": 0,
       "exit_code": 0,
-      "seconds": 14.0
+      "seconds": 29.8
     },
     {
       "suite": "Phase 3 (phase3/tests)",
@@ -48,7 +48,7 @@
       "xfailed": 0,
       "errors": 0,
       "exit_code": 0,
-      "seconds": 143.5
+      "seconds": 159.3
     }
   ],
   "note": "Phase 3 NannyML tests (test_monitoring_env.py) run separately in .venv-monitoring and are not included."

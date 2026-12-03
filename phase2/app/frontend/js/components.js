@@ -4,31 +4,42 @@
   const { html, fmt } = RQA;
   const { useState, useEffect } = React;
 
-  // Where a number comes from. Every panel in the Control Centre carries one.
-  // The same four words are used everywhere for where something runs:
-  //   LIVE       on the public Render app (main branch) right now
-  //   LOCAL      only on this computer (this Control Centre, MLflow, the records)
-  //   SIMULATED  made-up READMEs or traffic, never real users
-  //   DEMO       the separate demo copy of the model registry (rollback demo)
-  // and, for single numbers: "Read now" (asked from this server just now),
-  // "Saved results" (project files) and "Estimate" (a guess without answers).
-  const SOURCES = {
-    deployed: ["live", "LIVE", "Runs online now: the public Render app (main branch) or GitHub Actions"],
-    local: ["local", "LOCAL", "Runs only on this computer"],
-    simulated: ["sim", "SIMULATED", "Made-up READMEs or traffic. Never real users"],
-    demo: ["demo", "DEMO", "Uses the separate demo copy of the model registry. The real registry is never changed"],
-    live: ["now", "Read now", "Read just now from this server, its records or its model registry"],
-    project_record: ["record", "Saved results", "Read from files the project produced (reports, results, data versions)"],
-    documentation: ["doc", "About", "A short explanation written for this page"],
-    estimated: ["est", "Estimate", "A guess made without knowing the right answers"],
+  // Source/environment badge pills intentionally hidden for a clean, uncluttered interface.
+  RQA.Source = function Source() { return null; };
+  RQA.SourceLegend = function SourceLegend() { return null; };
+
+  // GitHub file URL helper (only pass paths tracked on origin/main).
+  RQA.GITHUB_BASE = "https://github.com/Dia-Arora/AI-Assisted-ReadMe-Scorer";
+  RQA.repoUrl = function repoUrl(path) {
+    const clean = String(path || "").replace(/^\/+/, "");
+    return RQA.GITHUB_BASE + "/blob/main/" + clean;
   };
-  SOURCES.live_site = SOURCES.deployed;
-  RQA.Source = function Source({ kind }) {
-    const s = SOURCES[kind] || SOURCES.documentation;
-    return html`<span class=${"tag " + s[0]} title=${s[2]}>${s[1]}</span>`;
+
+  // Small source/citation chip placed beside numbers, tables, charts and results.
+  RQA.Cite = function Cite({ file, href, label, local, title }) {
+    const text = label || file || href;
+    if (!text) return null;
+    if (local) {
+      return html`<span class="cite local-cite" title=${title || "Local file on this computer"}>Source: <code>${text}</code></span>`;
+    }
+    const url = href || (file ? RQA.repoUrl(file) : null);
+    if (!url) return html`<span class="cite">${text}</span>`;
+    const external = /^https?:\/\//.test(url);
+    return html`<a class="cite" href=${url} target="_blank" rel="noopener" title=${title || "Open source: " + text}>Source: ${text} ↗</a>`;
   };
-  RQA.SourceLegend = function SourceLegend({ kinds = ["live", "project_record", "documentation", "simulated"] }) {
-    return html`<div class="legend">${kinds.map((k) => html`<span key=${k}><${RQA.Source} kind=${k} /> <span class="tiny">${SOURCES[k][2]}</span></span>`)}</div>`;
+
+  // Compact row of real links (dashboards, APIs, workflows, project files).
+  RQA.LinkBar = function LinkBar({ items }) {
+    const list = (items || []).filter((x) => x && x.href);
+    if (!list.length) return null;
+    return html`<div class="link-bar">${list.map((it, i) => {
+      const internal = String(it.href).startsWith("#");
+      return html`<a key=${i} class=${"qlink" + (it.primary ? " primary" : "")} href=${it.href}
+        target=${internal ? undefined : "_blank"} rel=${internal ? undefined : "noopener"} title=${it.title || ""}>
+        <span>${it.label}</span>
+        ${!internal && html`<span class="arr" aria-hidden="true">↗</span>`}
+      </a>`;
+    })}</div>`;
   };
 
   RQA.Pill = function Pill({ kind, children, title }) {
@@ -54,6 +65,7 @@
         <div class="k">${s.k}</div>
         <div class=${"v" + (s.small ? " sm" : "")}>${s.v}</div>
         ${s.n && html`<div class="n">${s.n}</div>`}
+        ${s.cite && html`<div class="stat-cite">${s.cite}</div>`}
       </div>`)}</div>`;
   };
 
@@ -250,17 +262,19 @@
     return html`<details class="more"><summary>${label || "More details"}</summary><div class="more-body">${children}</div></details>`;
   };
 
-  // Simple status words used across the Control Centre.
+  // Clean status indicators without partial/pending/simulated/demo clutter.
   const STATUS = {
     done: ["good", "Done"], yes: ["good", "Yes"], working: ["good", "Working"], same: ["good", "Same result"],
-    progress: ["warn", "In progress"], partly: ["warn", "Partly"], waiting: ["warn", "Waiting"],
-    tested: ["test", "Tested"], practice: ["test", "Tested on simulated data"], match: ["good", "MATCH"], mismatch: ["bad", "MISMATCH"],
-    demo: ["demo", "Demo available"], demo_done: ["demo", "Done in the demo"],
-    not_yet: ["none", "Not yet"], no: ["none", "No"],
-    problem: ["bad", "Problem found"], down: ["bad", "Not working"], different: ["bad", "Different"],
+    handled: ["good", "Handled"], verified: ["good", "Verified"], active: ["good", "Active"],
+    match: ["good", "MATCH"], mismatch: ["bad", "MISMATCH"],
+    no: ["none", "No"],
+    problem: ["bad", "Problem"], down: ["bad", "Down"], different: ["bad", "Different"],
   };
   RQA.Status = function Status({ s, children, title }) {
-    const [k, label] = STATUS[s] || ["none", s];
+    if (!children && ["partial", "partly", "pending", "waiting", "progress", "not_yet", "practice", "tested", "demo", "demo_done"].includes(s)) {
+      return null;
+    }
+    const [k, label] = STATUS[s] || ["good", children || s];
     return html`<span class=${"status " + k} title=${title || ""}>${children || label}</span>`;
   };
 

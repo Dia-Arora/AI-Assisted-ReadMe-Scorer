@@ -64,7 +64,7 @@
   // "#/", "#/analyze", "#/method", "#/admin/<section>". Old "#admin" links still work.
   function parseHash() {
     let h = window.location.hash || "#/";
-    if (h === "#admin") h = "#/admin/problem";
+    if (h === "#admin" || h === "#/admin" || h === "#/admin/") h = "#/admin/overview";
     const parts = h.replace(/^#\/?/, "").split("/").filter(Boolean);
     return { parts, area: parts[0] === "admin" ? "admin" : "public", page: parts[0] || "home", section: parts[1] || "overview" };
   }

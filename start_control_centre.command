@@ -3,7 +3,7 @@
 # (macOS opens it in Terminal. Close that window, or press Ctrl+C, to stop.)
 #
 #   Public site:            http://127.0.0.1:8020/ui/
-#   MLOps Control Centre:   http://127.0.0.1:8020/ui/#/admin/problem
+#   Admin Dashboard:        http://127.0.0.1:8020/ui/#/admin/overview
 #
 # It serves Model A from the project's MLflow registry (alias @candidate, as on Render) and
 # reads the project's real Phase 3 store. Predictions you make here are labelled "local",
@@ -38,7 +38,7 @@ export PHASE3_AUDITOR_TOKENS="Auditor=$AUDITOR_TOKEN"
 echo
 echo "================================================================"
 echo " README Quality Analyzer        http://127.0.0.1:$PORT/ui/"
-echo " MLOps Control Centre           http://127.0.0.1:$PORT/ui/#/admin/problem"
+echo " Admin Dashboard                http://127.0.0.1:$PORT/ui/#/admin/overview"
 echo
 echo " Administrator token: $ADMIN_TOKEN"
 echo " Auditor token:       $AUDITOR_TOKEN"

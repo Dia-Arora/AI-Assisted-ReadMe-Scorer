@@ -634,3 +634,46 @@ button.event-row:hover, .event-row.on { background: var(--ivory); }
 .scenario .n { font: 600 24px/1.1 var(--serif); }
 .trace-hl td { background: var(--tiffany-tint) !important; }
 @media (max-width: 760px) { .runs, .reg-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Clean 10-section demo-first additions ---------- */
+.cc-head { margin-bottom: var(--s5); padding-bottom: var(--s4); }
+.cc-head .built { font-size: 13.5px; color: var(--ink-2); margin-top: 8px; }
+.cc-head .built strong { color: var(--ink); font-weight: 600; }
+
+.link-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.qlink { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 12.5px; color: var(--ink);
+  background: var(--white); border: 1px solid var(--line-strong); border-radius: 3px; text-decoration: none;
+  transition: border-color var(--ease), color var(--ease), background var(--ease); }
+.qlink:hover { border-color: var(--burgundy); color: var(--burgundy); background: var(--ivory); text-decoration: none; }
+.qlink.primary { border-color: var(--burgundy); color: var(--burgundy); background: var(--burgundy-tint); }
+.qlink .tag { padding: 2px 5px; font-size: 9px; }
+.qlink .arr { color: var(--muted); font-size: 11px; }
+
+.cite { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); text-decoration: none;
+  border-bottom: 1px dotted var(--line-strong); padding-bottom: 1px; vertical-align: middle; }
+.cite:hover { color: var(--burgundy); border-bottom-color: var(--burgundy); text-decoration: none; }
+.cite.local-cite { border-bottom: 0; }
+.cite.local-cite code { font-size: 11px; padding: 0 3px; }
+.stat-cite { margin-top: 6px; }
+.h-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 28px 0 10px; }
+.h-row .h-plain { margin: 0; }
+
+.stage-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.stage-card { border: 1px solid var(--line); background: var(--white); padding: 12px 12px 14px; text-align: left; cursor: pointer;
+  font: inherit; color: inherit; transition: border-color var(--ease), background var(--ease); display: flex; flex-direction: column; gap: 6px; }
+.stage-card:hover { border-color: var(--burgundy); background: var(--ivory); }
+.stage-card.on { border-color: var(--burgundy); background: var(--paper); box-shadow: inset 0 -2px 0 var(--burgundy); }
+.stage-card .sn { font: 600 11px/1 var(--mono); color: var(--burgundy); }
+.stage-card .st { font-family: var(--serif); font-size: 16px; line-height: 1.2; color: var(--ink); }
+.stage-card .sd { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.stage-detail { border: 1px solid var(--line); background: var(--white); padding: 20px 22px; margin-bottom: 20px; }
+
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.quick-card { border: 1px solid var(--line); background: var(--white); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.quick-card .qc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quick-card h4 { font-size: 16px; margin: 0; }
+.quick-card p { font-size: 13px; color: var(--ink-2); margin: 0; }
+.quick-card .qc-foot { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+@media (max-width: 960px) { .stage-strip { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 600px) { .stage-strip { grid-template-columns: repeat(2, 1fr); } }
