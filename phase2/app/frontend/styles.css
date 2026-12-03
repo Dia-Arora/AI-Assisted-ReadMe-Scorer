@@ -80,3 +80,30 @@ code { background: #eef1f5; border-radius: 4px; padding: 1px 5px; font-size: 12p
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .score { font-size: 36px; }
   .suggestion-head { flex-direction: column; gap: 6px; } }
+/* Model administration (Phase 3) */
+.tabs { display: flex; gap: 18px; padding-top: 16px; padding-bottom: 0; font-size: 14px; }
+.tabs a { color: var(--muted); text-decoration: none; padding-bottom: 4px; border-bottom: 2px solid transparent; }
+.tabs a.on { color: var(--text); border-bottom-color: var(--primary); font-weight: 600; }
+.container.wide { max-width: 1040px; }
+.card h2 { font-size: 18px; margin: 0 0 10px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--border); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--border); padding: 8px; vertical-align: top; }
+tr.active-row td { background: #f3f8f5; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: #f7f8fb; }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.borderline { background: var(--border-bg); color: var(--border-line); }
+.pill.neutral { background: #eef1f5; color: var(--muted); }
+select, input.token { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+select { margin-bottom: 12px; }
+input.token { flex: 1; min-width: 220px; }
+textarea.short { min-height: 70px; font-family: inherit; font-size: 14px; }
+.alert.ok { background: var(--good-bg); color: var(--good); border: 1px solid #bfe3cf; margin: 14px 0 0; }
+pre.details { white-space: pre-wrap; word-break: break-all; background: #f6f7f9; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 11px; max-height: 320px; overflow: auto; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.timeline li .muted.small { margin-right: 8px; }

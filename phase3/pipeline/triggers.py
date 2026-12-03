@@ -184,11 +184,13 @@ def evaluate_experiment(name, group, store, now=None, cfg=None):
     d_["experiment"] = {"name": name, "group": group, "run_label": meta["run_label"],
                         "labels": "synthetic_simulated (not human-validated)"}
     eid = record_event("retrain_trigger_simulated", "trigger_job", store=store,
-                       run_id=meta["run_id"], details=d_)
+                       run_id=meta["run_id"], record_ref=meta["run_id"], details=d_,
+                       action=f"SIMULATED trigger check for experiment {name}/{group}: "
+                              f"{'retraining recommended' if d_['triggered'] else 'no trigger'}")
     # A simulated trigger counts for the experiment's own cooldown (same rule, own store).
     if d_["triggered"]:
         record_event("retrain_trigger_evaluated", "trigger_job (experiment store)", store=store,
-                     run_id=meta["run_id"], details={"triggered": True, "simulated": True,
+                     run_id=meta["run_id"], record_ref=eid, details={"triggered": True, "simulated": True,
                                                      "source_event": eid})
     return d_
 
@@ -252,7 +254,10 @@ def main(argv=None):
         return
     store = Store()
     d = evaluate(store)
-    eid = record_event("retrain_trigger_evaluated", "trigger_job", store=store, details=d)
+    eid = record_event("retrain_trigger_evaluated", "trigger_job", store=store, details=d,
+                       action="Retraining trigger evaluated (recommendation only): "
+                              + ("retraining recommended" if d.get("retrain_recommended")
+                                 else "no retraining"))
     print(json.dumps(d, indent=2, default=str))
     if args.execute and d["retrain_recommended"]:
         from phase3.pipeline import retrain

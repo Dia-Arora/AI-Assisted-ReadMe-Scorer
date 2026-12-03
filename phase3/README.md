@@ -4,6 +4,12 @@ Phase 3 adds an MLOps layer **around** the finished Model A. It does not change 
 the threshold (61), the borderline band (56-66), the MLflow registry, the API responses or
 the web page. The full write-up is [`docs/PHASE3_REPORT.md`](docs/PHASE3_REPORT.md).
 
+**Model rollback and ALCOA+ data integrity** (added later): controlled rollback to an earlier
+approved registry version, an append-only hash-chained audit trail, and a "Model
+administration" page in the web app (`/ui/#admin`). Report and demo steps:
+[`docs/ROLLBACK_AND_ALCOA_REPORT.md`](docs/ROLLBACK_AND_ALCOA_REPORT.md). Quick demo: double-click
+`phase3/scripts/rollback_demo.command` in Finder.
+
 | Folder | What is in it |
 |---|---|
 | `config/` | `phase3.yaml` (all settings and thresholds), `production_dataset.yaml` (dataset mapping, not connected yet) |
@@ -14,7 +20,7 @@ the web page. The full write-up is [`docs/PHASE3_REPORT.md`](docs/PHASE3_REPORT.
 | `pipeline/` | feedback, dataset interface, drift experiment, retraining, comparison, triggers, governance |
 | `governance/` | `MODEL_CARD.md`, `GOVERNANCE.md` |
 | `docs/` | NannyML compatibility, data interface, cloud costs, screenshots, final report |
-| `tests/` | Phase 3 tests |
+| `tests/` | Phase 3 tests (rollback + ALCOA+: `test_rollback_alcoa.py`) |
 | `outputs/` | everything Phase 3 writes (database, runs, candidates); not in Git |
 
 ---

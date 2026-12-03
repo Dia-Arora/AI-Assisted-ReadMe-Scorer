@@ -229,5 +229,277 @@
       </main>`;
   }
 
-  ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+  // ------------------------------------------------------------------ Model administration
+  // Phase 3: active model, versions/approval, controlled rollback, audit trail, ALCOA+ checks.
+  // Everything shown comes from the API; the admin token is kept in memory only.
+  const OUTCOME_CLASS = { success: "good", dry_run: "neutral", rejected: "borderline",
+    denied: "bad", failed: "bad" };
+  const fmtTime = t => t ? t.replace("T", " ").replace(/\.\d+Z$/, " UTC") : "–";
+
+  function Pill({ kind, children }) {
+    return html`<span class=${"pill " + (kind || "neutral")}>${children}</span>`;
+  }
+
+  function ActiveModel({ a }) {
+    if (!a) return null;
+    const s = a.serving || {};
+    const prod = a.production_alias || {};
+    return html`
+      <section class="card">
+        <h2>Active model</h2>
+        <div class="grid">
+          <div class="sub">
+            <div class="label">Served by this API now</div>
+            <div class="value">${s.model_version || "–"}</div>
+            <div class="muted small">source: ${s.source}${s.alias ? " · alias @" + s.alias : ""} · loaded ${fmtTime(s.loaded_at)}</div>
+          </div>
+          <div class="sub">
+            <div class="label">Approved for production (registry @production)</div>
+            <div class="value">${prod.version != null ? "Version " + prod.version : "none"}</div>
+            <div class="muted small">${prod.version != null ? (prod.approved ? "approved" : "NOT approved") : "no version carries the production alias"}</div>
+          </div>
+        </div>
+        <p class="small">
+          ${a.consistent_with_registry === true && html`<${Pill} kind="good">Served model matches the registry<//> `}
+          ${a.consistent_with_registry === false && html`<${Pill} kind="bad">Served model differs from the registry alias<//> `}
+          ${a.serving_approved_for_production ? html`<${Pill} kind="good">Serving an approved production version<//>`
+            : html`<${Pill} kind="borderline">Not serving an approved production version<//>`}
+        </p>
+        ${a.note && html`<p class="muted small">${a.note}</p>`}
+        ${!a.rollback_available && html`<p class="muted small">Rollback through this page needs the API started with
+          <code>MODEL_SOURCE=registry</code> and <code>MODEL_REGISTRY_ALIAS=production</code>.</p>`}
+      </section>`;
+  }
+
+  function Versions({ m }) {
+    if (!m) return null;
+    return html`
+      <section class="card">
+        <h2>Model versions</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Version</th><th>Aliases</th><th>Approval</th><th>Approved by / at</th><th>Rollback target?</th></tr></thead>
+          <tbody>${m.versions.map(v => html`
+            <tr key=${v.version} class=${v.is_active ? "active-row" : ""}>
+              <td><strong>v${v.version}</strong>${v.is_active && html` <${Pill} kind="good">active<//>`}</td>
+              <td>${v.aliases.map(a => html`<code key=${a}>@${a}</code> `)}</td>
+              <td><${Pill} kind=${v.approval_status === "approved" ? "good" : v.approval_status === "rejected" ? "bad" : "borderline"}>${v.approval_status.replace("_", " ")}<//></td>
+              <td class="small">${v.approved_by || "–"}<br/><span class="muted">${fmtTime(v.approved_at)}</span></td>
+              <td class="small">${v.eligible_for_rollback ? html`<${Pill} kind="good">eligible<//>`
+                : html`<span class="muted">${v.not_eligible_because.join("; ")}</span>`}</td>
+            </tr>`)}</tbody>
+        </table></div>
+      </section>`;
+  }
+
+  function RollbackForm({ m, token, onDone }) {
+    const eligible = m ? m.versions.filter(v => v.eligible_for_rollback) : [];
+    const [target, setTarget] = useState("");
+    const [reason, setReason] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState(null);
+    useEffect(() => { if (eligible.length && !eligible.some(v => String(v.version) === target)) setTarget(String(eligible[0].version)); }, [m]);
+
+    async function run(dryRun) {
+      setMsg(null);
+      if (!dryRun && !window.confirm(`Roll the production model back from version ${m.active.version} to version ${target}?\n\nReason: ${reason}`)) return;
+      setBusy(true);
+      try {
+        const r = await callApi("/admin/rollback", { method: "POST",
+          headers: { "Content-Type": "application/json", "X-Admin-Token": token },
+          body: JSON.stringify({ target_version: Number(target), reason, dry_run: dryRun }) });
+        setMsg({ ok: true, text: dryRun
+          ? `Check passed: version ${target} is approved, loads and predicts (scores ${r.smoke_test.scores.join(", ")}). Nothing was changed.`
+          : `Rolled back from version ${r.previous_version} to version ${r.selected_version}. The API now serves ${r.serving_now.model_version} (verified with a test prediction). Audit event ${r.audit_event_id}.` });
+      } catch (e) {
+        setMsg({ ok: false, text: e.message });
+      } finally {
+        setBusy(false);
+        onDone();
+      }
+    }
+
+    return html`
+      <section class="card">
+        <h2>Roll back the production model</h2>
+        <p class="muted small">Only earlier versions that are approved, keep the threshold 61 and band 56–66, and pass a
+          load-and-predict check can be restored. Every attempt, including refused ones, is written to the audit trail.
+          Monitoring alerts never roll back automatically.</p>
+        ${eligible.length === 0 ? html`<p>No eligible version to roll back to.</p>` : html`
+          <label class="label" for="target">Restore version</label>
+          <select id="target" value=${target} onChange=${e => setTarget(e.target.value)} disabled=${busy}>
+            ${eligible.map(v => html`<option key=${v.version} value=${v.version}>Version ${v.version} (approved by ${v.approved_by || "?"})</option>`)}
+          </select>
+          <label class="label" for="reason">Reason (required)</label>
+          <textarea id="reason" class="short" value=${reason} disabled=${busy} placeholder="e.g. Version 2 gives unexpected scores for short READMEs"
+            onChange=${e => setReason(e.target.value)}></textarea>
+          <div class="row">
+            <button class="btn secondary" onClick=${() => run(true)} disabled=${busy || !target}>Check only (dry run)</button>
+            <button class="btn primary" onClick=${() => run(false)} disabled=${busy || !target || reason.trim().length < 10}>
+              ${busy ? html`<span class="spinner" aria-hidden="true"></span> Working…` : "Roll back"}</button>
+          </div>`}
+        ${msg && html`<div class=${"alert " + (msg.ok ? "ok" : "error")} role="status">${msg.text}</div>`}
+      </section>`;
+  }
+
+  function Rollbacks({ rows }) {
+    return html`
+      <section class="card">
+        <h2>Rollback history</h2>
+        ${rows.length === 0 ? html`<p class="muted">No rollbacks recorded.</p>` : html`
+        <div class="table-wrap"><table>
+          <thead><tr><th>When (UTC)</th><th>Who</th><th>From → to</th><th>Outcome</th><th>Reason</th></tr></thead>
+          <tbody>${rows.map(r => html`
+            <tr key=${r.event_id}>
+              <td class="small">${fmtTime(r.created_at)}</td><td>${r.actor}</td>
+              <td>v${r.previous_version ?? "?"} → v${r.selected_version ?? "?"}</td>
+              <td><${Pill} kind=${OUTCOME_CLASS[r.outcome]}>${r.outcome}<//>${r.refused_because && html`<div class="muted small">${r.refused_because}</div>`}</td>
+              <td class="small">${r.reason || "–"}</td>
+            </tr>`)}</tbody>
+        </table></div>`}
+      </section>`;
+  }
+
+  function AuditLog({ events, filter, setFilter, head }) {
+    const [open, setOpen] = useState(null);
+    const TYPES = ["", "rollback", "approval", "rejection", "promotion", "deployment", "admin_access_denied",
+      "feedback_added", "feedback_validated", "monitoring_run", "retrain_trigger_evaluated", "training_run",
+      "candidate_created", "evaluation"];
+    return html`
+      <section class="card">
+        <div class="result-head"><h2>Audit trail</h2>
+          <select aria-label="Filter by event type" value=${filter} onChange=${e => setFilter(e.target.value)}>
+            ${TYPES.map(t => html`<option key=${t} value=${t}>${t || "all event types"}</option>`)}
+          </select></div>
+        <p class="muted small">Append-only, newest first. Chain head: event #${head && head.last_seq} · hash ${head && head.last_hash ? head.last_hash.slice(0, 12) + "…" : "–"}. Click a row for its full record.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>When (UTC)</th><th>Event</th><th>Who</th><th>Outcome</th><th>What happened</th></tr></thead>
+          <tbody>${events.map(e => html`
+            <tr key=${e.event_id} class="clickable" onClick=${() => setOpen(open === e.event_id ? null : e.event_id)}>
+              <td>${e.seq ?? html`<span class="muted" title="written before the hash chain existed">legacy</span>`}</td>
+              <td class="small">${fmtTime(e.created_at)}</td><td><code>${e.event_type}</code></td>
+              <td>${e.actor}<div class="muted small">${e.actor_type || ""}</div></td>
+              <td>${e.outcome ? html`<${Pill} kind=${OUTCOME_CLASS[e.outcome]}>${e.outcome}<//>` : "–"}</td>
+              <td class="small">${e.action}${e.reason && html`<div class="muted">Reason: ${e.reason}</div>`}
+                ${open === e.event_id && html`<pre class="details">${JSON.stringify(e, null, 2)}</pre>`}</td>
+            </tr>`)}</tbody>
+        </table></div>
+      </section>`;
+  }
+
+  function Integrity({ r }) {
+    if (!r) return null;
+    return html`
+      <section class="card">
+        <h2>ALCOA+ data integrity evidence</h2>
+        <p class="muted small">Live checks of the stored records (run ${fmtTime(r.generated_at)}). ${r.disclaimer}
+          “Partial” means the principle is only partly supported; the limits say why.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Principle</th><th>Status</th><th>Live checks</th><th>Limits</th></tr></thead>
+          <tbody>${r.principles.map(p => html`
+            <tr key=${p.principle}>
+              <td><strong>${p.principle}</strong></td>
+              <td><${Pill} kind=${p.status === "implemented" ? "good" : "borderline"}>${p.status}<//></td>
+              <td class="small">${p.checks.map(c => html`<div key=${c.name}>${c.passed ? "✓" : "✕"} ${c.name}<div class="muted">${c.detail}</div></div>`)}</td>
+              <td class="small muted">${p.limits || "–"}</td>
+            </tr>`)}</tbody>
+        </table></div>
+      </section>`;
+  }
+
+  function Lifecycle({ events }) {
+    return html`
+      <section class="card">
+        <h2>Recent model lifecycle events</h2>
+        ${events.length === 0 ? html`<p class="muted">None recorded.</p>` : html`
+        <ul class="timeline">${events.slice(0, 12).map(e => html`
+          <li key=${e.event_id}><span class="muted small">${fmtTime(e.created_at)}</span>
+            <${Pill} kind=${OUTCOME_CLASS[e.outcome]}>${e.event_type}<//> ${e.action}
+            <span class="muted small"> — ${e.actor}</span></li>`)}</ul>`}
+      </section>`;
+  }
+
+  function Admin() {
+    const [active, setActive] = useState(null);
+    const [token, setToken] = useState("");
+    const [who, setWho] = useState(null);
+    const [error, setError] = useState(null);
+    const [data, setData] = useState({});
+    const [filter, setFilter] = useState("");
+
+    async function loadActive() {
+      try { setActive(await callApi("/model/active")); } catch (e) { setError(e.message); }
+    }
+    useEffect(() => { loadActive(); }, []);
+
+    async function loadAll(tok, f) {
+      const h = { headers: { "X-Admin-Token": tok } };
+      const q = f ? "&event_type=" + encodeURIComponent(f) : "";
+      const [models, rb, lc, audit, integ] = await Promise.all([
+        callApi("/admin/models", h).catch(e => ({ error: e.message })),
+        callApi("/admin/rollbacks", h), callApi("/admin/lifecycle", h),
+        callApi("/admin/audit?limit=100" + q, h), callApi("/admin/integrity", h)]);
+      setData({ models: models.error ? null : models, modelsError: models.error,
+        rollbacks: rb.rollbacks, lifecycle: lc.events, audit: audit.events, head: audit.head, integrity: integ });
+    }
+
+    async function signIn(e) {
+      e.preventDefault();
+      setError(null);
+      try {
+        const w = await callApi("/admin/whoami", { headers: { "X-Admin-Token": token } });
+        setWho(w);
+        await loadAll(token, filter);
+      } catch (err) { setWho(null); setError(err.message); }
+    }
+
+    async function refresh() { await loadActive(); if (who) await loadAll(token, filter); }
+    useEffect(() => { if (who) loadAll(token, filter).catch(e => setError(e.message)); }, [filter]);
+
+    return html`
+      <div>
+        ${error && html`<div class="alert error" role="alert">${error}</div>`}
+        <${ActiveModel} a=${active} />
+        ${!who ? html`
+          <form class="card" onSubmit=${signIn}>
+            <h2>Administrator or auditor sign-in</h2>
+            <p class="muted small">Enter the token you were given. Auditors can read the records; only administrators can roll back.
+              The token stays in this browser tab's memory and is never stored.</p>
+            <div class="row"><input type="password" class="token" aria-label="Admin token" value=${token}
+              onChange=${e => setToken(e.target.value)} placeholder="Admin or auditor token" autocomplete="off" />
+            <button class="btn primary" type="submit" disabled=${!token}>Sign in</button></div>
+          </form>` : html`
+          <p class="muted small">Signed in as <strong>${who.name}</strong> (${who.role}).
+            <button class="link" onClick=${refresh}>refresh</button>
+            <button class="link" onClick=${() => { setWho(null); setToken(""); setData({}); }}>sign out</button></p>
+          ${data.modelsError && html`<div class="alert error">${data.modelsError}</div>`}
+          <${Versions} m=${data.models} />
+          ${who.can_rollback && active && active.rollback_available && data.models &&
+            html`<${RollbackForm} m=${data.models} token=${token} onDone=${refresh} />`}
+          <${Rollbacks} rows=${data.rollbacks || []} />
+          <${Lifecycle} events=${data.lifecycle || []} />
+          <${Integrity} r=${data.integrity} />
+          <${AuditLog} events=${data.audit || []} filter=${filter} setFilter=${setFilter} head=${data.head} />`}
+      </div>`;
+  }
+
+  function Root() {
+    const [view, setView] = useState(window.location.hash === "#admin" ? "admin" : "analyse");
+    useEffect(() => {
+      const f = () => setView(window.location.hash === "#admin" ? "admin" : "analyse");
+      window.addEventListener("hashchange", f);
+      return () => window.removeEventListener("hashchange", f);
+    }, []);
+    return html`
+      <div>
+        <nav class="tabs container" aria-label="Pages">
+          <a href="#" class=${view === "analyse" ? "on" : ""}>Analyse a README</a>
+          <a href="#admin" class=${view === "admin" ? "on" : ""}>Model administration</a>
+        </nav>
+        ${view === "admin" ? html`<main class="container wide"><header><h1>Model administration</h1>
+          <p class="muted">Model versions, controlled rollback and the audit trail (Phase 3).</p></header><${Admin} /></main>`
+          : html`<${App} />`}
+      </div>`;
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(html`<${Root} />`);
 })();

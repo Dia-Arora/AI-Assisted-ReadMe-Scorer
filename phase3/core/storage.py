@@ -12,13 +12,28 @@ Design rules
     Text is stored only on a feedback row, and only when the submitter consents, because
     retraining needs it.
   * These tables are separate from the Phase 1 training data (data/processed/*.csv).
+
+ALCOA+ controls in this module (see phase3/docs/ROLLBACK_AND_ALCOA_REPORT.md)
+  * Original: on SQLite, database triggers make `predictions`, `audit_events`,
+    `monitoring_runs` and `feedback_reviews` append-only (UPDATE/DELETE abort), and allow a
+    `feedback` row to change only in its review fields. Every review change is also kept
+    as its own row in `feedback_reviews` (old status -> new status, who, when).
+  * Contemporaneous: audit timestamps are always set here, by the server, in UTC. A caller
+    cannot supply its own audit timestamp.
+  * Complete / Original: each audit event gets a gap-free sequence number and a SHA-256
+    hash that covers its content and the previous event's hash (a hash chain).
+    phase3/core/integrity.py re-computes the chain to detect edited, deleted or inserted
+    rows. Rows written before this upgrade keep their content and are reported as
+    "legacy" (not hash-protected); they are never rewritten.
 """
+import hashlib
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (JSON, Boolean, Column, DateTime, Float, Integer, MetaData, String,
-                        Table, Text, and_, create_engine, event, func, select)
+                        Table, Text, and_, create_engine, event, func, inspect, select, text)
 
 from .settings import db_url
 
@@ -86,6 +101,37 @@ audit_events = Table(
     Column("run_id", String(64)),
     Column("code_version", String(64)),
     Column("details", JSON),
+    # ALCOA+ fields (added 2026-12; NULL on legacy rows written before the upgrade)
+    Column("actor_type", String(16)),            # user / system
+    Column("action", Text),                      # one readable sentence
+    Column("outcome", String(16), index=True),   # success / rejected / denied / failed / dry_run
+    Column("reason", Text),                      # why (required for approvals, rollbacks...)
+    Column("record_ref", String(128), index=True),  # related prediction/feedback/run/candidate
+    Column("seq", Integer, unique=True),         # gap-free sequence number
+    Column("prev_hash", String(64)),
+    Column("record_hash", String(64)),
+)
+
+# One row (id=1): the latest sequence number and hash of the audit chain. Updating it
+# first inside the insert transaction serialises concurrent writers.
+audit_chain = Table(
+    "audit_chain", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("last_seq", Integer, nullable=False),
+    Column("last_hash", String(64), nullable=False),
+)
+
+# Every change of a feedback row's review status, kept forever (append-only).
+feedback_reviews = Table(
+    "feedback_reviews", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("review_id", String(36), nullable=False, unique=True),
+    Column("feedback_id", String(36), nullable=False, index=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("from_status", String(16)),
+    Column("to_status", String(16), nullable=False),
+    Column("reviewed_by", String(128), nullable=False),
+    Column("notes", Text),
 )
 
 monitoring_runs = Table(
@@ -108,6 +154,41 @@ PREDICTION_STATUSES = ("success", "rejected", "error")
 LABEL_SOURCES = ("human_validated", "original_dataset", "synthetic_simulated")
 VALIDATION_STATUSES = ("pending", "validated", "rejected")
 FEEDBACK_STATUSES = ("none", "pending", "validated", "rejected")
+GENESIS_HASH = "0" * 64
+AUDIT_ALCOA_COLUMNS = ("actor_type", "action", "outcome", "reason", "record_ref", "seq",
+                       "prev_hash", "record_hash")
+# Fields covered by an audit event's hash (everything except the autoincrement id).
+AUDIT_HASHED_FIELDS = ("seq", "event_id", "created_at", "event_type", "actor", "actor_type",
+                       "action", "outcome", "reason", "model_name", "model_version",
+                       "run_id", "record_ref", "code_version", "details", "prev_hash")
+
+# SQLite triggers that make history tables append-only (ALCOA+ "Original").
+APPEND_ONLY_TABLES = ("predictions", "audit_events", "monitoring_runs", "feedback_reviews")
+FEEDBACK_IMMUTABLE_COLUMNS = ("feedback_id", "prediction_id", "created_at", "actual_label",
+                              "actual_score", "label_source", "feedback_source",
+                              "consent_to_store_text", "readme_text", "readme_sha256")
+log = logging.getLogger("phase3.storage")
+
+
+def _guard_sql():
+    out = {}
+    for t in APPEND_ONLY_TABLES:
+        for op in ("UPDATE", "DELETE"):
+            name = f"{t}_no_{op.lower()}"
+            out[name] = (f"CREATE TRIGGER IF NOT EXISTS {name} BEFORE {op} ON {t} "
+                         f"BEGIN SELECT RAISE(ABORT, '{t} is append-only ({op} refused)'); END")
+    out["feedback_no_delete"] = ("CREATE TRIGGER IF NOT EXISTS feedback_no_delete BEFORE DELETE "
+                                 "ON feedback BEGIN SELECT RAISE(ABORT, 'feedback is "
+                                 "append-only (DELETE refused)'); END")
+    cols = ", ".join(FEEDBACK_IMMUTABLE_COLUMNS)
+    out["feedback_original_fields"] = (
+        f"CREATE TRIGGER IF NOT EXISTS feedback_original_fields BEFORE UPDATE OF {cols} "
+        "ON feedback BEGIN SELECT RAISE(ABORT, 'only the review fields of feedback can "
+        "change'); END")
+    return out
+
+
+GUARD_TRIGGERS = _guard_sql()
 
 
 def now():
@@ -124,6 +205,25 @@ def _as_utc(value):
     if isinstance(value, str):
         value = datetime.fromisoformat(value)
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def iso_utc(value):
+    """One timestamp format everywhere: 2026-12-03T14:00:50.123456Z (UTC, microseconds)."""
+    if value is None:
+        return None
+    return _as_utc(value).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def canonical_json(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str,
+                      ensure_ascii=False)
+
+
+def audit_record_hash(row):
+    """SHA-256 over an audit event's content and the previous event's hash."""
+    payload = {k: row.get(k) for k in AUDIT_HASHED_FIELDS}
+    payload["created_at"] = iso_utc(payload["created_at"])
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
 class Store:
@@ -146,6 +246,47 @@ class Store:
                 cur.execute("PRAGMA synchronous=NORMAL")
                 cur.close()
         metadata.create_all(self.engine)
+        self._migrate()
+
+    # ------------------------------------------------------------------ schema upgrade
+    @property
+    def is_sqlite(self):
+        return self.url.startswith("sqlite")
+
+    def _migrate(self):
+        """Add the ALCOA+ audit columns to an older database and install the guards.
+
+        Only adds columns/triggers; existing rows are never modified."""
+        have = {c["name"] for c in inspect(self.engine).get_columns("audit_events")}
+        with self.engine.begin() as c:
+            for col in AUDIT_ALCOA_COLUMNS:
+                if col not in have:
+                    ctype = audit_events.c[col].type.compile(dialect=self.engine.dialect)
+                    c.execute(text(f"ALTER TABLE audit_events ADD COLUMN {col} {ctype}"))
+            if "seq" not in have:
+                c.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_audit_events_seq "
+                               "ON audit_events (seq)"))
+            if c.execute(select(audit_chain.c.id)).first() is None:
+                last = c.execute(select(func.max(audit_events.c.seq))).scalar()
+                last_hash = GENESIS_HASH
+                if last:
+                    last_hash = c.execute(select(audit_events.c.record_hash).where(
+                        audit_events.c.seq == last)).scalar()
+                c.execute(audit_chain.insert().values(id=1, last_seq=last or 0,
+                                                      last_hash=last_hash))
+            if self.is_sqlite:
+                for sql in GUARD_TRIGGERS.values():
+                    c.execute(text(sql))
+            else:                                       # pragma: no cover - not tested
+                log.warning("append-only guards are only installed on SQLite; %s relies on "
+                            "the audit hash chain alone", self.engine.dialect.name)
+
+    def installed_guards(self):
+        if not self.is_sqlite:
+            return []
+        with self.engine.connect() as c:
+            rows = c.execute(text("SELECT name FROM sqlite_master WHERE type='trigger'")).all()
+        return sorted(r[0] for r in rows if r[0] in GUARD_TRIGGERS)
 
     # ------------------------------------------------------------------ predictions
     def insert_prediction(self, record):
@@ -219,17 +360,35 @@ class Store:
         return row["feedback_id"]
 
     def set_feedback_validation(self, feedback_id, status, validated_by, notes=None):
-        """Only the review fields of a feedback row change; the prediction is untouched."""
+        """Only the review fields of a feedback row change; the prediction is untouched.
+
+        The previous status is preserved: every change is also written, in the same
+        transaction, as an append-only row in feedback_reviews."""
         if status not in VALIDATION_STATUSES:
             raise ValueError(f"status must be one of {VALIDATION_STATUSES}")
+        at = now()
         values = {"validation_status": status, "validated_by": validated_by,
-                  "validated_at": now()}
+                  "validated_at": at}
         if notes is not None:
             values["notes"] = notes
         with self.engine.begin() as c:
+            before = c.execute(select(feedback.c.validation_status).where(
+                feedback.c.feedback_id == feedback_id)).scalar()
             res = c.execute(feedback.update().where(feedback.c.feedback_id == feedback_id)
                             .values(**values))
+            if res.rowcount:
+                c.execute(feedback_reviews.insert().values(
+                    review_id=new_id(), feedback_id=feedback_id, created_at=at,
+                    from_status=before, to_status=status, reviewed_by=validated_by,
+                    notes=notes))
         return res.rowcount
+
+    def get_feedback_reviews(self, feedback_id=None):
+        q = select(feedback_reviews)
+        if feedback_id:
+            q = q.where(feedback_reviews.c.feedback_id == feedback_id)
+        with self.engine.connect() as c:
+            return [dict(r) for r in c.execute(q.order_by(feedback_reviews.c.id)).mappings()]
 
     def get_feedback(self, feedback_id=None, prediction_id=None, validation_status=None,
                      label_source=None):
@@ -250,14 +409,39 @@ class Store:
 
     # ------------------------------------------------------------------ audit
     def insert_audit(self, record):
+        """Append one audit event to the hash chain. Returns its event_id.
+
+        Low-level: phase3.core.audit.record_event validates the fields first. The
+        timestamp is always the server's current UTC time (never caller-supplied)."""
         row = dict(record)
+        if row.get("created_at") is not None:
+            raise ValueError("audit timestamps are set by the server; do not pass created_at")
         row.setdefault("event_id", new_id())
-        row["created_at"] = _as_utc(row.get("created_at")) or now()
+        row.setdefault("outcome", "success")
+        row.setdefault("action", str(row.get("event_type", "")).replace("_", " "))
+        # store exactly what is hashed (JSON round trip: tuples -> lists, dates -> str)
+        row["details"] = json.loads(canonical_json(row.get("details") or {}))
         with self.engine.begin() as c:
+            # lock the chain head first (write lock on SQLite, row lock elsewhere)
+            c.execute(audit_chain.update().where(audit_chain.c.id == 1)
+                      .values(last_seq=audit_chain.c.last_seq + 1))
+            seq, prev = c.execute(select(audit_chain.c.last_seq, audit_chain.c.last_hash)
+                                  .where(audit_chain.c.id == 1)).one()
+            row["created_at"] = now()
+            row["seq"], row["prev_hash"] = seq, prev
+            row["record_hash"] = audit_record_hash(row)
             c.execute(audit_events.insert().values(**row))
+            c.execute(audit_chain.update().where(audit_chain.c.id == 1)
+                      .values(last_hash=row["record_hash"]))
         return row["event_id"]
 
-    def query_audit(self, event_type=None, model_name=None, since=None):
+    def audit_head(self):
+        with self.engine.connect() as c:
+            r = c.execute(select(audit_chain)).mappings().first()
+        return dict(r) if r else None
+
+    def query_audit(self, event_type=None, model_name=None, since=None, outcome=None,
+                    limit=None, newest_first=False):
         q = select(audit_events)
         conds = []
         if event_type:
@@ -267,10 +451,16 @@ class Store:
             conds.append(audit_events.c.model_name == model_name)
         if since is not None:
             conds.append(audit_events.c.created_at >= _as_utc(since))
+        if outcome:
+            outcomes = [outcome] if isinstance(outcome, str) else list(outcome)
+            conds.append(audit_events.c.outcome.in_(outcomes))
         if conds:
             q = q.where(and_(*conds))
+        q = q.order_by(audit_events.c.id.desc() if newest_first else audit_events.c.id)
+        if limit:
+            q = q.limit(limit)
         with self.engine.connect() as c:
-            return [dict(r) for r in c.execute(q.order_by(audit_events.c.id)).mappings()]
+            return [dict(r) for r in c.execute(q).mappings()]
 
     # ------------------------------------------------------------------ monitoring runs
     def insert_monitoring_run(self, record):

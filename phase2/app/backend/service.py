@@ -15,15 +15,21 @@ What this module adds on top of safe_predict is only presentation:
 Model source (env var MODEL_SOURCE):
   files     (default) models/classifier.joblib + regressor.joblib, MD5-checked against
             phase2/model_checksums.json at start-up.
-  registry  models:/readme-quality-classifier@candidate and
-            models:/readme-quality-regressor@candidate from the local MLflow registry
-            (mlflow.db, or MLFLOW_TRACKING_URI if set). They were verified identical
-            to the files (phase2/app/registry/verify_registry.py).
+  registry  models:/readme-quality-classifier@<alias> and
+            models:/readme-quality-regressor@<alias> from the local MLflow registry
+            (mlflow.db, or MLFLOW_TRACKING_URI if set). The alias is MODEL_REGISTRY_ALIAS,
+            default "candidate" (the Phase 2 registration, verified identical to the files
+            by phase2/app/registry/verify_registry.py). Phase 3 rollback uses "production".
+
+`reload()` re-resolves the registry alias, so a rollback (moving the alias) changes the
+model used for the next predictions without restarting the API.
 """
 import json
 import logging
 import os
 import sys
+import threading
+import time
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parents[1]          # phase2/app
@@ -71,11 +77,14 @@ class InputRejected(Exception):
 
 
 class ModelService:
-    def __init__(self, source=None):
+    def __init__(self, source=None, alias=None):
         self.source = (source or os.environ.get("MODEL_SOURCE", "files")).lower()
         if self.source not in ("files", "registry"):
             raise ValueError(f"MODEL_SOURCE must be 'files' or 'registry', not {self.source!r}")
+        self.alias = alias or os.environ.get("MODEL_REGISTRY_ALIAS") or REGISTRY_ALIAS
         self.info = {}
+        self.loaded_at = None
+        self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ loading
     def load(self):
@@ -96,7 +105,13 @@ class ModelService:
             self._use_registry()
         safe_predict.train_length_bounds()              # warm the cache
         self.loaded = True
+        self.loaded_at = time.time()
         return self
+
+    def reload(self):
+        """Load the models again (registry: re-resolve the alias). Used after a rollback."""
+        with self._lock:
+            return self.load()
 
     def _use_registry(self):
         os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
@@ -110,8 +125,9 @@ class ModelService:
         client = MlflowClient()
         models, versions = [], {}
         for name in REGISTRY_NAMES:
-            mv = client.get_model_version_by_alias(name, REGISTRY_ALIAS)
-            models.append(mlflow.sklearn.load_model(f"models:/{name}@{REGISTRY_ALIAS}"))
+            mv = client.get_model_version_by_alias(name, self.alias)
+            # load the exact version the alias resolved to (no race with a moving alias)
+            models.append(mlflow.sklearn.load_model(f"models:/{name}/{mv.version}"))
             versions[name] = {"version": mv.version,
                               "deployment_status": mv.tags.get("deployment_status"),
                               "production_approved": mv.tags.get("production_approved")}
@@ -119,7 +135,7 @@ class ModelService:
         # safe_predict -> p2common.predict_frame -> p2common.load_models(): point that
         # loader at the registry models. No other code path changes.
         p2common.load_models = lambda: pair
-        self.info = {"source": "registry", "alias": REGISTRY_ALIAS, "models": versions}
+        self.info = {"source": "registry", "alias": self.alias, "models": versions}
 
     # ------------------------------------------------------------------ predict
     def predict(self, text):

@@ -267,6 +267,8 @@ def _finish(meta, out_dir, long, store, record):
         from phase3.core.audit import record_event
         record_event("monitoring_run", "nannyml_job", store=store,
                      model_version=meta.get("model_version"), run_id=meta["run_id"],
+                     record_ref=meta["run_id"],
+                     action=f"NannyML monitoring run '{meta['run_label']}' {meta['status']}",
                      details={"run_label": meta["run_label"], "status": meta["status"],
                               "n_analysis": meta["n_analysis"]})
     return meta

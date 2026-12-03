@@ -84,7 +84,9 @@ def submit_feedback(prediction_id, *, actual_label=None, actual_score=None, labe
         "validation_status": "pending", "notes": notes,
         "consent_to_store_text": bool(consent_to_store_text and text is not None),
         "readme_text": text, "readme_sha256": text_hash})
-    record_event("feedback_added", actor, store=store, details={
+    record_event("feedback_added", actor, store=store, record_ref=fid,
+                 action=f"Feedback ({label_source}) added to prediction {prediction_id}; "
+                        "pending review", details={
         "feedback_id": fid, "prediction_id": prediction_id, "label_source": label_source,
         "has_label": label is not None, "has_score": actual_score is not None,
         "text_stored": text is not None})
@@ -101,10 +103,14 @@ def validate_feedback(feedback_id, status, validated_by, notes=None, store=None)
     if status == "validated" and rows[0]["label_source"] == "synthetic_simulated":
         # simulated labels can be reviewed but never become human-validated ground truth
         notes = (notes or "") + " [synthetic label: validated as a simulation record only]"
+    previous = rows[0]["validation_status"]
     store.set_feedback_validation(feedback_id, status, validated_by, notes)
-    record_event("feedback_validated", validated_by, store=store, details={
-        "feedback_id": feedback_id, "status": status,
-        "label_source": rows[0]["label_source"]})
+    record_event("feedback_validated", validated_by, store=store, actor_type="user",
+                 record_ref=feedback_id, reason=notes,
+                 action=f"Feedback {feedback_id} review status {previous} -> {status}",
+                 details={"feedback_id": feedback_id, "status": status,
+                          "previous_status": previous, "prediction_id": rows[0]["prediction_id"],
+                          "label_source": rows[0]["label_source"]})
     return status
 
 

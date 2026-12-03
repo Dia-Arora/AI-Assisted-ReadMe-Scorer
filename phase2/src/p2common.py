@@ -61,13 +61,14 @@ def load_split(name):
     return df
 
 
-def predict_frame(texts):
+def predict_frame(texts, models=None):
     """Raw Model A predictions for a list of strings (no input checking).
 
     score_raw is the regressor's raw output; score is clipped to 0-100 exactly as
-    Phase 1 evaluate.py does.
+    Phase 1 evaluate.py does. `models` = (classifier, regressor) to use instead of the
+    loaded ones (Phase 3 uses it to test a registry version before a rollback).
     """
-    clf, reg = load_models()
+    clf, reg = models if models is not None else load_models()
     texts = list(texts)
     prob = clf.predict_proba(texts)[:, list(clf.classes_).index(1)]
     raw = reg.predict(texts)

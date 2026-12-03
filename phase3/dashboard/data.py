@@ -150,8 +150,12 @@ def audit_log(store=None, limit=200):
     rows = store.query_audit()
     if not rows:
         return pd.DataFrame()
-    df = pd.DataFrame(rows)[["created_at", "event_type", "actor", "model_name",
-                             "model_version", "run_id", "details"]]
+    df = pd.DataFrame(rows)
+    for col in ("seq", "actor_type", "action", "outcome", "reason", "record_ref"):
+        if col not in df:                      # older databases
+            df[col] = None
+    df = df[["seq", "created_at", "event_type", "actor", "actor_type", "outcome", "action",
+             "reason", "model_name", "model_version", "record_ref", "run_id", "details"]]
     return df.sort_values("created_at", ascending=False).head(limit)
 
 

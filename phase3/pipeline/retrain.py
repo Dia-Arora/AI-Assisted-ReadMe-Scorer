@@ -271,14 +271,15 @@ def run(purpose="retraining", trigger_event_id=None, use_mlflow=True, mlflow_uri
 
     model_name = "Model A recipe (candidate)"
     record_event("training_run", actor, store=store, model_name=model_name,
-                 model_version=candidate_id, run_id=run_id,
+                 model_version=candidate_id, run_id=run_id, record_ref=candidate_id,
+                 action=f"Retraining run produced candidate {candidate_id} ({purpose})",
                  details={"purpose": purpose, "seed": seed, "rows": combine_report,
                           "trigger_event_id": trigger_event_id})
     record_event("candidate_created", actor, store=store, model_name=model_name,
-                 model_version=candidate_id, run_id=run_id,
+                 model_version=candidate_id, run_id=run_id, record_ref=candidate_id,
                  details={"artifacts": manifest["artifacts"], "status": "pending_review"})
     record_event("evaluation", actor, store=store, model_name=model_name,
-                 model_version=candidate_id, run_id=run_id,
+                 model_version=candidate_id, run_id=run_id, record_ref=candidate_id,
                  details={"evaluation_split": cfg["evaluation_split"],
                           "candidate": comparison["candidate"],
                           "production": comparison["production"],

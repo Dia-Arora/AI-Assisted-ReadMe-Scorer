@@ -6,6 +6,12 @@ What `Phase3Integration.install(app)` adds - all additive, existing endpoints un
   * POST /feedback         link a label to a prediction (disabled unless
                            PHASE3_FEEDBACK_TOKEN is set; callers send X-Feedback-Token)
   * POST /explain          SHAP explanation of one README (only if `shap` is installed)
+  * GET  /model/active and /admin/* (phase3/core/admin_api.py): active model version,
+    registry versions and approval status, controlled rollback, audit trail, ALCOA+
+    evidence. Admin endpoints are disabled unless PHASE3_ADMIN_TOKENS /
+    PHASE3_AUDITOR_TOKENS are set.
+  * a `deployment` audit event each time the API starts serving a model (start-up and
+    reload after a rollback)
 
 `Phase3Integration.predict(...)` wraps the existing `service.predict` call: it times it,
 writes the prediction record, updates prediction metrics and adds an X-Prediction-ID
@@ -82,7 +88,58 @@ class Phase3Integration:
             except Exception:
                 self.metrics.store_available.set(0)
                 log.exception("prediction store unavailable; predictions will still be served")
+        self._record_deployment("API started serving", "api-startup")
         log.info("phase3 ready: model=%s logging=%s", mv, self.logger.enabled)
+
+    def _record_deployment(self, what, actor, reason=None):
+        """Audit event: which model this API process now serves. Never breaks the API."""
+        if not self.logger.enabled:
+            return None
+        from .audit import record_event
+        from .prediction_logger import describe_models
+        source, cv, rv, mv = describe_models(self.service.info)
+        try:
+            return record_event(
+                "deployment", actor, store=self.logger.store, actor_type="system",
+                model_name="readme-quality-classifier,readme-quality-regressor",
+                model_version=mv, reason=reason, record_ref=f"app:{self.app_version}",
+                action=f"{what} {mv} (source={source})",
+                details={"model_source": source, "classifier_version": cv,
+                         "regressor_version": rv, "alias": self.service.info.get("alias"),
+                         "app_version": self.app_version, "code_version": code_version()})
+        except Exception:
+            log.exception("could not record the deployment audit event")
+            return None
+
+    # ------------------------------------------------------------------ rollback support
+    def reload_models(self):
+        """Reload the served model (after the registry alias moved) and reset caches that
+        hold the old model, so the next prediction uses the new version."""
+        self.service.reload()
+        self.logger._classifier = None                 # monitoring features use the TF-IDF
+        try:
+            from phase3.explain import shap_explainer
+            shap_explainer._explainers.cache_clear()
+        except Exception:                               # shap not installed
+            pass
+        from .prediction_logger import describe_models
+        source, cv, rv, mv = describe_models(self.service.info)
+        self.metrics.build.info({"app_version": self.app_version, "model_source": source,
+                                 "model_version": mv, "code_version": code_version()})
+        self._record_deployment("API reloaded and now serves", "api",
+                                reason="model reload after a registry alias change")
+
+    def verify_serving(self):
+        """Predict a fixed README through the served model; report the versions it used."""
+        from .model_registry import SMOKE_READMES
+        res = self.service.predict(SMOKE_READMES[0])
+        models = self.service.info.get("models") or {}
+        ok = (0.0 <= float(res["score"]) <= 100.0
+              and res["classifier"]["label"] in ("good", "bad")
+              and 0.0 <= float(res["classifier"]["probability_good"]) <= 1.0)
+        return {"ok": ok, "versions": {n: m.get("version") for n, m in models.items()},
+                "score": res["score"], "status": res["status"],
+                "alias": self.service.info.get("alias")}
 
     # ------------------------------------------------------------------ predictions
     def predict(self, endpoint, raw_input, predict_fn, response: Response):
@@ -199,6 +256,9 @@ class Phase3Integration:
             shap_available = True
         except Exception:
             shap_available = False
+
+        from .admin_api import install_admin_routes
+        install_admin_routes(app, self)
 
         if shap_available:
             @app.post("/explain", summary="SHAP explanation of a README prediction (Phase 3)")

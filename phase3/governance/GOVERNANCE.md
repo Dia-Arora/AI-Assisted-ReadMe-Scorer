@@ -52,16 +52,34 @@ the alias `candidate`, so switching the API to the promoted model is a separate,
 change (`REGISTRY_ALIAS` in `phase2/app/backend/service.py`), followed by the Phase 2 tests.
 
 ## Rollback procedure
-1. `python -m phase3.pipeline.governance status` to see versions and aliases.
-2. `rollback --to-version <previous> --by ... --reason ...` (dry run), then with `--execute`.
-3. If the API was switched to the new alias, restart it (Render: "Manual Deploy → Restart").
-4. Check `/health` (model versions) and the Grafana dashboard; the audit trail shows who did what.
+Full description, ALCOA+ controls and demo steps: `phase3/docs/ROLLBACK_AND_ALCOA_REPORT.md`.
+
+A rollback moves the registry alias **`production`** back to an earlier **approved** version
+(both registered models together). It is never triggered by monitoring. Before the alias
+moves, the target must exist for both models, be approved (`production_approved=true`, not
+rejected), keep `good_threshold=61.0` and `borderline_band=56-66`, not be the active
+version, and load and predict valid outputs. Through the API, the served model is then
+reloaded and a prediction must report the new version, otherwise the alias is moved back.
+Every attempt (also refused or unauthorised ones) is an audit event.
+
+From the web app: `/ui/#admin` → sign in with an **administrator** token → "Roll back the
+production model" (the API must run with `MODEL_SOURCE=registry MODEL_REGISTRY_ALIAS=production`
+and `PHASE3_ADMIN_TOKENS` set). From Terminal:
+1. `python -m phase3.pipeline.governance versions` to see versions, approval and eligibility.
+2. `rollback --to-version <n> --by ... --reason ...` (dry run), then with `--execute`.
+3. A running API picks up the change only through `POST /admin/rollback` (it reloads) or a
+   restart; check `GET /model/active` and the audit trail.
 For the file-based deployment (`MODEL_SOURCE=files`), rollback is `dvc checkout` of the previous
-`models/*.joblib` (MD5s in `phase2/model_checksums.json`).
+`models/*.joblib` (MD5s in `phase2/model_checksums.json`); the API refuses registry rollback then.
+
+Approving or rejecting an already registered version:
+`python -m phase3.pipeline.governance approve-version --version <n> --by "<name>" --reason "<why>"`
+(or `reject-version`). Tags show the current status; the audit trail keeps every decision.
 
 ## Responsibilities
 | Step | Who |
 |---|---|
 | Validating feedback labels | a reviewer named in `validated_by` |
 | Approving a candidate | a team member other than the one who trained it (recommended) |
-| Promoting / rolling back | a team member with registry access, after approval |
+| Promoting / rolling back | a team member with registry access, after approval; through the API only holders of an administrator token (`PHASE3_ADMIN_TOKENS`) |
+| Inspecting the audit trail | administrators and auditors (`PHASE3_AUDITOR_TOKENS`, read-only) |

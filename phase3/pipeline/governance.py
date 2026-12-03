@@ -2,11 +2,18 @@
 
 Nothing here runs automatically. Every command records an audit event.
 
-    status    read-only: registered versions, aliases and approval tags
-    review    a named person approves or rejects a candidate (writes approval.json)
-    promote   ONLY for an approved candidate: registers it as a new version of the two
-              registered models and moves an alias to it. Dry run unless --execute.
-    rollback  moves an alias back to an earlier version. Dry run unless --execute.
+    status          read-only: registered versions, aliases and approval tags
+    versions        read-only: version pairs, approval status, rollback eligibility
+    active          read-only: which version the `production` alias points to
+    history         read-only: approvals, promotions, rollbacks and deployments (audit)
+    review          a named person approves or rejects a candidate (writes approval.json)
+    approve-version / reject-version
+                    a named person approves or rejects an already registered version
+    promote         ONLY for an approved candidate: registers it as a new version of the
+                    two registered models and moves an alias to it. Dry run unless --execute.
+    rollback        moves an alias back to an earlier APPROVED version after checking it
+                    loads and predicts (phase3/core/model_registry.py). Dry run unless
+                    --execute. The audit event records the OS user as well as --by.
 
 Important: the API currently serves the alias `candidate` (Phase 2 naming,
 production_approved=false). Promotion uses the alias `production` by default, so the
@@ -16,6 +23,10 @@ running API is NOT affected until someone deliberately points the API at that al
     python -m phase3.pipeline.governance review --candidate ID --decision approve --by NAME --reason "..."
     python -m phase3.pipeline.governance promote --candidate ID --by NAME [--execute]
     python -m phase3.pipeline.governance rollback --to-version N --by NAME --reason "..." [--execute]
+    python -m phase3.pipeline.governance approve-version --version N --by NAME --reason "..."
+
+Any registry: add --registry-uri sqlite:////path/to/mlflow.db (default: MLFLOW_TRACKING_URI
+or the project's mlflow.db).
 """
 import argparse
 import json
@@ -25,6 +36,7 @@ from datetime import datetime, timezone
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
+from phase3.core import model_registry as mr  # noqa: E402
 from phase3.core.audit import record_event  # noqa: E402
 from phase3.core.settings import PROJECT_ROOT, load_config, project_path  # noqa: E402
 from phase3.core.storage import Store  # noqa: E402
@@ -90,7 +102,8 @@ def review(candidate_id, decision, by, reason, override_criteria=False, store=No
     (d / "status.json").write_text(json.dumps({"status": status, "promoted": False}))
     record_event("approval" if decision == "approve" else "rejection", by, store=store,
                  model_name="Model A recipe (candidate)", model_version=candidate_id,
-                 details=rec)
+                 reason=reason, record_ref=candidate_id, actor_type="user",
+                 action=f"Candidate {candidate_id} {status} by {by}", details=rec)
     return rec
 
 
@@ -125,6 +138,8 @@ def promote(candidate_id, by, alias=DEFAULT_ALIAS, execute=False, uri=None, stor
 
     from phase3.core.mlflow_utils import use_tracking_uri
     tags = {"deployment_status": alias, "production_approved": "true",
+            "approval_status": "approved", "approved_at": approval["at"],
+            "approval_reason": str(approval["reason"])[:500],
             "approved_by": approval["by"], "promoted_by": by, "candidate_id": candidate_id,
             "good_threshold": "61.0", "borderline_band": "56-66",
             "code_version": manifest["code"]["version"],
@@ -142,32 +157,19 @@ def promote(candidate_id, by, alias=DEFAULT_ALIAS, execute=False, uri=None, stor
     (d / "status.json").write_text(json.dumps({"status": "promoted", "alias": alias,
                                                "versions": new_versions, "promoted": True}))
     record_event("promotion", by, store=store, model_name=",".join(MODEL_NAMES),
-                 model_version=json.dumps(new_versions), details=plan)
+                 model_version=json.dumps(new_versions), actor_type="user",
+                 reason=f"approved by {approval['by']}: {approval['reason']}",
+                 record_ref=candidate_id,
+                 action=f"Candidate {candidate_id} promoted to '{alias}' as {new_versions}",
+                 details=plan)
     return plan
 
 
 def rollback(to_version, by, reason, alias=DEFAULT_ALIAS, execute=False, uri=None,
-             store=None, models=MODEL_NAMES):
-    if not by or not reason:
-        raise GovernanceError("--by and --reason are required")
-    from mlflow import MlflowClient
-    client = MlflowClient(tracking_uri=_tracking_uri(uri))
-    plan = {"alias": alias, "to_version": str(to_version), "by": by, "reason": reason,
-            "execute": execute, "from_versions": {}}
-    for name in models:
-        client.get_model_version(name, str(to_version))      # raises if it does not exist
-        try:
-            plan["from_versions"][name] = client.get_model_version_by_alias(name, alias).version
-        except Exception:
-            plan["from_versions"][name] = None
-    if not execute:
-        plan["dry_run"] = "nothing changed; add --execute to move the alias"
-        return plan
-    for name in models:
-        client.set_registered_model_alias(name, alias, str(to_version))
-    record_event("rollback", by, store=store, model_name=",".join(models),
-                 model_version=str(to_version), details=plan)
-    return plan
+             store=None):
+    """Roll `alias` back to an earlier approved version (checks + audit: model_registry)."""
+    return mr.rollback(to_version, by, reason, alias=alias, uri=_tracking_uri(uri),
+                       store=store, execute=execute, auth_method="cli")
 
 
 def main(argv=None):
@@ -191,15 +193,38 @@ def main(argv=None):
     b.add_argument("--reason", required=True)
     b.add_argument("--alias", default=DEFAULT_ALIAS)
     b.add_argument("--execute", action="store_true")
+    for cmd in ("approve-version", "reject-version"):
+        v = sub.add_parser(cmd)
+        v.add_argument("--version", required=True, type=int)
+        v.add_argument("--by", required=True)
+        v.add_argument("--reason", required=True)
+    sub.add_parser("versions").add_argument("--alias", default=DEFAULT_ALIAS)
+    sub.add_parser("active").add_argument("--alias", default=DEFAULT_ALIAS)
+    sub.add_parser("history").add_argument("--limit", type=int, default=20)
+    ap.add_argument("--registry-uri", help="MLflow registry (default: MLFLOW_TRACKING_URI "
+                                           "or the project's mlflow.db)")
     a = ap.parse_args(argv)
-    if a.cmd == "status":
-        res = registry_status()
-    elif a.cmd == "review":
-        res = review(a.candidate, a.decision, a.by, a.reason, a.override_criteria)
-    elif a.cmd == "promote":
-        res = promote(a.candidate, a.by, a.alias, a.execute)
-    else:
-        res = rollback(a.to_version, a.by, a.reason, a.alias, a.execute)
+    uri = _tracking_uri(a.registry_uri)
+    try:
+        if a.cmd == "status":
+            res = registry_status(uri)
+        elif a.cmd == "review":
+            res = review(a.candidate, a.decision, a.by, a.reason, a.override_criteria)
+        elif a.cmd == "promote":
+            res = promote(a.candidate, a.by, a.alias, a.execute, uri=uri)
+        elif a.cmd == "rollback":
+            res = rollback(a.to_version, a.by, a.reason, a.alias, a.execute, uri=uri)
+        elif a.cmd in ("approve-version", "reject-version"):
+            res = mr.set_approval(a.version, a.cmd.split("-")[0], a.by, a.reason, uri=uri)
+        elif a.cmd == "versions":
+            res = mr.list_versions(a.alias, uri=uri)
+        elif a.cmd == "active":
+            res = mr.active_version(a.alias, uri=uri)
+        else:
+            res = mr.lifecycle_history(Store(), limit=a.limit)
+    except (GovernanceError, mr.RollbackError) as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        sys.exit(1)
     print(json.dumps(res, indent=2, default=str))
 
 
