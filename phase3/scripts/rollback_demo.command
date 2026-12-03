@@ -36,12 +36,13 @@ export MODEL_REGISTRY_ALIAS=production
 export MLFLOW_TRACKING_URI="sqlite:///$DEMO/mlflow.db"
 export PHASE3_DB_URL="sqlite:///$DEMO/phase3_demo.db"
 export PHASE3_TRAFFIC_TYPE=demo
+export PHASE3_ENVIRONMENT=demo
 export PHASE3_ADMIN_TOKENS="DA=$ADMIN_TOKEN"
 export PHASE3_AUDITOR_TOKENS="Auditor=$AUDITOR_TOKEN"
 
 echo
 echo "================================================================"
-echo " Rollback demo  -  http://127.0.0.1:$PORT/ui/#admin"
+echo " Rollback demo  -  http://127.0.0.1:$PORT/ui/#/admin/governance"
 echo
 echo " Administrator token (can roll back): $ADMIN_TOKEN"
 echo " Auditor token (read only):           $AUDITOR_TOKEN"
@@ -51,5 +52,5 @@ echo " Close this window to stop the demo."
 echo "================================================================"
 echo
 
-(sleep 6 && open "http://127.0.0.1:$PORT/ui/#admin") &
+(sleep 6 && open "http://127.0.0.1:$PORT/ui/#/admin/governance") &
 exec uvicorn main:app --app-dir phase2/app/backend --host 127.0.0.1 --port $PORT

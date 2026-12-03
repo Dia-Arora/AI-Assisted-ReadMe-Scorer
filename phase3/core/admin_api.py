@@ -13,6 +13,8 @@ Auditor or admin token (header X-Admin-Token)
   GET  /admin/integrity       ALCOA+ evidence: live checks of the stored records
 Admin token only
   POST /admin/rollback        controlled rollback to an earlier approved version
+More read-only endpoints for the web app's MLOps Control Centre (auditor or admin token):
+see phase3/core/control_centre_api.py.
 
 Tokens (environment variables; nothing is enabled when neither is set):
   PHASE3_ADMIN_TOKENS    "Name=token,Other Name=token2"   may roll back and read
@@ -222,6 +224,9 @@ def install_admin_routes(app, integration):
         res["serving_now"] = served()
         return _jsonable(res)
 
+    # read-only data for the web app's MLOps Control Centre (same token check)
+    from .control_centre_api import install_control_centre_routes
+    install_control_centre_routes(app, integration, check, model_active, identify)
     return app
 
 

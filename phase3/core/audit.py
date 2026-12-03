@@ -29,7 +29,7 @@ log = logging.getLogger("phase3.audit")
 EVENT_TYPES = ("training_run", "candidate_created", "evaluation", "approval", "rejection",
                "promotion", "rollback", "deployment", "retrain_trigger_evaluated",
                "retrain_trigger_simulated", "feedback_added", "feedback_validated",
-               "monitoring_run", "admin_access_denied")
+               "monitoring_run", "admin_access_denied", "data_export")
 OUTCOMES = ("success", "rejected", "denied", "failed", "dry_run")
 ACTOR_TYPES = ("user", "system")
 # A person must say why. Only for actions that went ahead (or were checked as a dry run).
@@ -56,6 +56,7 @@ DEFAULT_ACTIONS = {
     "feedback_validated": "Feedback review status changed",
     "monitoring_run": "NannyML monitoring run recorded",
     "admin_access_denied": "Administrative request refused",
+    "data_export": "Audit or prediction records exported",
 }
 
 # Never stored in audit details: README content and credentials.
