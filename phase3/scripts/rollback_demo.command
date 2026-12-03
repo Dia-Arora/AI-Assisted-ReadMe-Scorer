@@ -42,7 +42,7 @@ export PHASE3_AUDITOR_TOKENS="Auditor=$AUDITOR_TOKEN"
 
 echo
 echo "================================================================"
-echo " Rollback demo  -  http://127.0.0.1:$PORT/ui/#/admin/governance"
+echo " Rollback demo  -  http://127.0.0.1:$PORT/ui/#/admin/governance/versions"
 echo
 echo " Administrator token (can roll back): $ADMIN_TOKEN"
 echo " Auditor token (read only):           $AUDITOR_TOKEN"
@@ -52,5 +52,5 @@ echo " Close this window to stop the demo."
 echo "================================================================"
 echo
 
-(sleep 6 && open "http://127.0.0.1:$PORT/ui/#/admin/governance") &
+(sleep 6 && open "http://127.0.0.1:$PORT/ui/#/admin/governance/versions") &
 exec uvicorn main:app --app-dir phase2/app/backend --host 127.0.0.1 --port $PORT

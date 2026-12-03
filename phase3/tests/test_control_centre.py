@@ -162,7 +162,7 @@ def test_rollback_still_refused_for_auditor(client):
 def test_public_frontend_and_prediction_unchanged(client):
     c, _ = client
     assert "README Quality Analyzer" in c.get("/ui/").text
-    for f in ("js/core.js", "js/admin-b.js", "styles.css"):
+    for f in ("js/core.js", "js/admin-b.js", "js/admin-gov.js", "styles.css"):
         assert c.get(f"/ui/{f}").status_code == 200
     root = c.get("/").json()
     assert root["threshold"] == 61

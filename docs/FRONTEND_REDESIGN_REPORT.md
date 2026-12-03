@@ -1,110 +1,88 @@
 # Frontend redesign: README Quality Analyzer and MLOps Control Centre
 
-Branch `feature/frontend-redesign` (from `main` at 37a4e89). **Local only: nothing was pushed, merged or deployed**, and Render was not touched. The prediction API, Model A, the threshold of 61 and the borderline band 56–66 are unchanged; nothing was retrained.
+Branch `feature/frontend-redesign` (from `main` at 37a4e89). **Local only: nothing was pushed, merged or deployed**, and Render was not touched. The prediction API, Model A, the pass mark of 61 and the borderline band 56–66 are unchanged. Nothing was retrained.
 
-Screenshots of every page are in [`docs/screenshots/frontend_redesign/`](screenshots/frontend_redesign/). They were taken from the running app with real data.
+The Control Centre is written in **plain, everyday English** (second revision). Anyone, including someone with no machine learning background, should be able to click around and follow the project. Technical detail is still there, one click away behind **"More details"** links.
 
-| Public result | Control Centre (rollback demo) |
+All screenshots are in [`docs/screenshots/frontend_redesign/`](screenshots/frontend_redesign/). They were taken from the running app with real data.
+
+| Our model's journey (demo) | Are our records correct? |
 |---|---|
-| ![Result](screenshots/frontend_redesign/02_public_result.jpg) | ![Rollback](screenshots/frontend_redesign/20_demo_rollback_done.jpg) |
+| ![Journey](screenshots/frontend_redesign/25_demo_journey.jpg) | ![Records](screenshots/frontend_redesign/17_cc_governance_records.jpg) |
 
 ---
 
 ## 1. How to run it (no Terminal needed)
 
-### The public analyzer and the Control Centre
+### The analyzer and the Control Centre
 1. In Finder, open the project folder (`Documents/mlops`).
-2. Double-click **`start_control_centre.command`**. A Terminal window opens and starts the app. (The first time, macOS may ask whether to open it: right-click → Open → Open.)
-3. After a few seconds your browser opens **http://127.0.0.1:8020/ui/**. That is the public analyzer.
-4. To enter the Control Centre, click **MLOps Control Centre** at the top right. It asks for a token.
-5. The Terminal window shows two tokens, and they are also saved in `phase3/outputs/control_centre_tokens.txt`:
-   - **Administrator (DA)**: can read everything and can roll back.
-   - **Auditor**: can read everything, cannot change anything.
-   Copy one, paste it in the box, click **Sign in**.
-6. To stop, close the Terminal window. Tokens are new every time and are never stored in the browser or in git.
+2. Double-click **`start_control_centre.command`**. A Terminal window opens and starts the app. The first time, macOS may ask whether to open it: right-click → Open → Open.
+3. After a few seconds your browser opens **http://127.0.0.1:8020/ui/**. This is the public README Analyzer.
+4. Click **MLOps Control Centre** at the top right. It asks for an access code.
+5. The Terminal window shows two codes. They are also saved in `phase3/outputs/control_centre_tokens.txt`.
+   - **Administrator (DA)** can look at everything and can go back to an earlier model version.
+   - **Auditor** can look at everything and download records, but cannot change anything.
+6. To stop, close the Terminal window. New codes are made every time. They are never stored in the browser or in git.
 
-This launcher serves the project's real registry (`mlflow.db`, version 1 at `@candidate`) and the project's Phase 3 store. Predictions you make here are recorded as `local` traffic, not production.
+This uses the project's real model store (`mlflow.db`, version 1, not approved yet) and the project's real records. Scores you make here are recorded as `local` use, not real users.
 
-### The rollback demo
-1. Double-click **`phase3/scripts/rollback_demo.command`** (to start the demo fresh, it can be reset as described in that file).
-2. The browser opens **http://127.0.0.1:8012/ui/#/admin/governance**. The Terminal shows an administrator and an auditor token (also in `phase3/outputs/rollback_demo/tokens.txt`).
-3. Sign in with the **administrator** token. A gold **DEMO REGISTRY** banner shows on every page, because this is a copy of the registry made for the demo (v1 approved, v2 approved and `@production`, v3 not approved). The project's real `mlflow.db` is never changed.
+### The demo for going back to an earlier version
+1. Double-click **`phase3/scripts/rollback_demo.command`**.
+2. The browser opens **Looking after the model → Our model versions** at http://127.0.0.1:8012. The Terminal shows an administrator code and an auditor code (also in `phase3/outputs/rollback_demo/tokens.txt`).
+3. Every page shows a gold **Demo copy** label and banner. The demo uses a copy of the model store (version 1 approved, version 2 approved and in use, version 3 not approved). The real `mlflow.db` is never changed.
 
-## 2. How to demonstrate rollback and ALCOA+
+## 2. How to show "going back" (rollback) and "are our records correct?" (ALCOA+)
 
-In the demo, go to **10 Model Governance**:
+In the demo, sign in with the **administrator** code and open **10 · Looking after the model → Our model versions**. The panel **Go back to an earlier version** has six numbered steps:
 
-1. **Roll back the production model** panel: choose *Version 1*, type a reason of at least 10 characters (for example "Version 2 gives unexpected scores; restore version 1").
-2. Click **Dry run (check only)**. It reports *Dry run passed* and changes nothing ([screenshot](screenshots/frontend_redesign/19_demo_rollback_dry_run.jpg)).
-3. Click **Roll back** and confirm. The API moves `@production` to v1, reloads, and proves it with a test prediction. The message shows the new serving version and the audit event id ([screenshot](screenshots/frontend_redesign/20_demo_rollback_done.jpg)). If verification failed, the alias would be moved back automatically.
-4. **Rollback history** and **Approval and lifecycle history** now show the attempt; the header reads *Serving: registry @production* with version 1.
-5. Sign out and sign in with the **auditor** token: the rollback form is replaced by a read-only note ([screenshot](screenshots/frontend_redesign/18_demo_governance_auditor.jpg)). The server refuses an auditor rollback with 403 and records the denied attempt.
-6. **ALCOA+ integrity** (same page) runs the real `/admin/integrity` checks: the hash chain of the append-only audit trail, required fields per event, timestamps, and so on. It shows each of the nine principles with its real status. On the project store today: **6 implemented, 3 partial** (Attributable, Original and Enduring are partial), with every automated check passing. It is labelled as evidence, not a compliance claim.
-7. **09 Audit & Reproducibility** shows the audit trail itself and lets you export audit or prediction records as CSV/JSON. Each export is itself recorded as a `data_export` audit event.
+1. **Choose a version:** version 1.
+2. **Say why:** at least 10 characters, for example "Version 2 gives strange scores".
+3. **Check it is safe:** this is a dry run. It answers *Safe to restore* and changes nothing ([screenshot](screenshots/frontend_redesign/22_demo_safety_check.jpg)).
+4. **Restore it:** this only becomes possible after a passing safety check for the same version and reason. Confirm the pop-up.
+5. **Did it work?** shows *Yes, it worked*. The backend moved the `@production` label, reloaded, and scored a test README to prove the app really uses version 1. If that proof failed, the label would be moved back automatically ([screenshot](screenshots/frontend_redesign/23_demo_restored.jpg)).
+6. **The version now in use** shows version 1. **Times we went back** lists the attempt.
 
-## 3. What was built
+Then sign in with the **auditor** code. The restore steps are replaced by "You can look, but not change" ([screenshot](screenshots/frontend_redesign/21_demo_versions_auditor.jpg)). The server refuses an auditor with HTTP 403 and records the attempt.
+
+**Are our records correct?** shows the nine ALCOA+ principles as nine plain questions, each with a status, one sentence and a **See proof** button. The proof is the live result of `/admin/integrity`. On the project's records today the answers are **6 Yes and 3 Partly**: *Can we tell who did something?*, *Are old records protected?* and *Are records saved safely?* are partly, and each says why. A footnote says it is a self-check, not a certificate or compliance claim.
+
+**What happened?** lists every recorded event (what, who, when, successful?). You can search, filter, open any line for details, press **Check the records are untouched** (verifies the fingerprint chain), and download as CSV or JSON. Each download is itself recorded.
+
+## 3. What is on each page
 
 ### Public site (`/ui/`)
-- **Overview** (`#/`): why README quality matters, what the system does, how it was built, and live facts from `GET /` (threshold, band, model names).
-- **Analyse a README** (`#/analyze`): paste text or upload/drag a `.md`/`.txt` file. Uses the existing `/predict` and `/predict/file` (same validation and error messages). The result shows score/100, Good/Bad, a scale with the threshold and borderline band, a plain-language explanation, classifier/regressor detail, **strengths and areas to improve** (from the existing SHAP `/explain` endpoint; if it is unavailable the section is simply omitted), sections found/missing, actionable suggestions, and the model's limitations.
-- **How it works** (`#/method`): data, features, models, the 61 threshold, limitations.
-- A discreet link to the Control Centre, which needs a token. No accounts, history or saved reports were added.
+Unchanged from the first revision: an overview of why README quality matters, **Analyse a README** (paste or upload; score/100, Good/Bad, explanation, strengths and areas to improve from SHAP, suggestions, limitations), and **How it works**. It uses the existing `/predict`, `/predict/file` and `/explain` with the same validation. No accounts, history or saved reports.
 
-### MLOps Control Centre (`/ui/#/admin/...`)
-Persistent left sidebar with the ten sections plus the lifecycle view; signed-in user, role and environment at the bottom; works on phones (collapsible "Sections" menu). Every panel carries a tag saying where its data comes from:
+### MLOps Control Centre
 
-| Tag | Meaning |
-|---|---|
-| **LIVE DATA** | read from the running API, registry or store at request time |
-| **PROJECT RECORD** | read from files the project produced (reports, JSON results, `dvc.lock`, `ci.yml`) |
-| **DOCUMENTATION** | written description |
-| **SIMULATED** | the Phase 3 synthetic dataset; never real users |
-| **DEMO** | the rollback demo registry copy |
-| **ESTIMATED** | NannyML estimates (no labels) |
+| # | Sidebar name | What you see | Data |
+|---|---|---|---|
+| 01 | About the project | What we built in two sentences, five headline numbers, a 5-step flow, the 3 phases, the model in use | live + saved results |
+| 02 | The data | Kaggle source, a cleaning funnel (2,900 files → 933 READMEs), the split, 3 charts, DVC history | saved results |
+| 03 | Models we tried | The winner (Model A, 127/141 test READMEs right), bar charts of every model tried, the pass mark scale, ideas that did not beat Model A | saved results |
+| 04 | Experiment results | Real MLflow runs per experiment, with their results | live |
+| 05 | Is the app running? | A big yes/no from `/health`, online and GitHub links, the latest test run, how a request travels | live + saved results |
+| 06 | Is our model working properly? | Real-user checks (none yet, said plainly), then the **practice test** (labelled Practice data): which changes the checks noticed, real vs guessed accuracy, and what we learned (the guess was wrong on unfamiliar words) | live + practice data |
+| 07 | Why this score? | Paste a README and see what raised or lowered its score; what matters overall (layout vs words); a warning about long READMEs | live + saved results |
+| 08 | Feedback and teaching again | Feedback counts, the 5-step process, a progress bar (0 of 50 checked answers), the practice rebuild, "never used automatically" | live + saved results |
+| 09 | Same result again? | **Two side-by-side windows**: paste or upload the same README in both, score both, see *Same result*. Plus rebuild checks | live |
+| 10 | Looking after the model | Four tiles: **What happened?**, **Our model versions**, **Are our records correct?**, **Our model's journey** | live |
 
-| # | Section | Live | Project record / documentation | Simulated |
-|---|---|---|---|---|
-| 01 | Project Overview | serving model, prediction & feedback counts, registry state, audit chain | problem, architecture, phases | – |
-| 02 | Data Management | DVC status | Kaggle link, dataset stats (933 READMEs, splits, score distribution), EDA figures, `dvc.lock` hashes, DagsHub remote | – |
-| 03 | Model Development | – | baselines, TF-IDF + structure features, LR, LightGBM, Model A selection, Model B and other experiments, metrics, threshold/band, figures | – |
-| 04 | Experiment Tracking | MLflow runs, registered models, versions, aliases, tags (Accuracy Checker experiment excluded) | – | – |
-| 05 | Production & CI/CD | `/health`, `/model/active`, list of API routes with auth level | FastAPI, React, Docker, `ci.yml` jobs, `render.yaml`, Render link, recorded test runs | – |
-| 06 | Model Monitoring | production monitoring runs (none completed yet; shown honestly), Prometheus snapshot | alert rules, Grafana panels, Streamlit, NannyML config | full synthetic drift experiment incl. vocabulary drift, estimated performance (CBPE/DLE) and its limitations |
-| 07 | Explainability | "try it" SHAP on any text | global SHAP figures and examples | SHAP on synthetic examples |
-| 08 | Feedback & Retraining | feedback records (no README text), validation status, triggers, candidates | retraining policy: never auto-promote | trigger runs on synthetic drift |
-| 09 | Audit & Reproducibility | audit trail, prediction records (no text), CSV/JSON export | code/data/model versions, checksums | – |
-| 10 | Model Governance | versions, approvals, aliases, eligibility, rollback (admins), rollback & approval history, ALCOA+ report | model card, `GOVERNANCE.md`, risk register R1–R10 | – |
-| – | Model Lifecycle | 10 stages with their real state and inspectable audit events | – | stages 3–4 |
+**Our model's journey** has eight steps, each with its true status and a "See what happened" button:
+built (Done) · tested (Done) · checked for problems (Tested on practice data) · prepared another version (Tested: a practice rebuild) · compared (Tested) · approved (Not yet, Demo available) · put into use (Not yet, Demo available) · go back (Not yet, Demo available).
+In the demo, steps 6–8 say **Done in the demo**, never plain "Done".
 
-**The lifecycle view, on the project's real data today:** 1 baseline *done* · 2 monitoring *partial* · 3 issue detected *simulated* · 4 retraining recommended *simulated* · 5 candidate *partial* (reproducibility check only) · 6 evaluation *done* · 7 human decision *not yet* · 8 promotion *not yet* · 9 monitoring continues *partial* · 10 rollback *not yet*. In the demo, stages 7, 8 and 10 show **DEMO**, never "done".
+Labels used everywhere: **Live** (read just now), **Saved results** (project files), **Practice data** (made-up READMEs, never real users), **Demo copy** (the demo model store), **Estimate** (a guess without answers).
 
 ## 4. Files changed
 
-**New**
-- `phase2/app/frontend/js/` — `core.js` (API client, routing, auth in memory only), `components.js` (panels, tables, tags, charts, loading/empty/error states), `public.js`, `admin-shell.js`, `admin-a.js` (sections 01–05), `admin-b.js` (06–10, lifecycle), `main.js`
-- `phase3/core/control_centre.py` — read-only data builders for each section (README text and credentials removed)
-- `phase3/core/control_centre_api.py` — the new read-only endpoints (below)
-- `phase3/tests/test_control_centre.py` — 25 tests
-- `scripts/run_all_tests.py` — runs all four suites, writes `reports/latest_test_run.json` (shown in section 05)
-- `start_control_centre.command` — double-click launcher
-- `phase2/app/frontend/screenshots/capture_redesign.py` — reproduces the screenshots
-- `docs/screenshots/frontend_redesign/` (22 images), this report
+**New:** `phase2/app/frontend/js/` (`core.js`, `components.js`, `public.js`, `admin-shell.js`, `admin-a.js` for 01–05, `admin-b.js` for 06–09, `admin-gov.js` for section 10, `main.js`), `phase3/core/control_centre.py` and `control_centre_api.py` (read-only data for the pages), `phase3/tests/test_control_centre.py`, `scripts/run_all_tests.py`, `start_control_centre.command`, `phase2/app/frontend/screenshots/capture_redesign.py`, the screenshots and this report.
 
-**Changed**
-- `phase2/app/frontend/index.html`, `styles.css` — rewritten (new design system)
-- `phase2/app/frontend/app.js` — removed (split into `js/`)
-- `phase3/core/admin_api.py` — registers the new routes (2 lines)
-- `phase3/core/audit.py` — new event type `data_export`
-- `phase3/scripts/rollback_demo.command` — marks the server as DEMO, opens the new governance URL
+**Changed:** `phase2/app/frontend/index.html`, `styles.css`; `phase2/app/frontend/app.js` removed (split into `js/`); `phase3/core/admin_api.py` (registers the new read-only routes); `phase3/core/audit.py` (new record type `data_export`); `phase3/scripts/rollback_demo.command` (marks the demo, opens the versions page).
 
-**Not changed:** prediction code, models, thresholds, `/predict`, `/explain`, `/feedback`, `/admin/rollback`, `/admin/integrity`, Dockerfiles, CI, `render.yaml`.
+**Not changed:** prediction code, models, pass mark, `/predict`, `/explain`, `/feedback`, `/admin/rollback`, `/admin/integrity`, Docker, CI, `render.yaml`.
 
-### New endpoints (all `GET`, need an auditor or admin token, read only)
-`/admin/context`, `/admin/overview`, `/admin/data`, `/admin/development`, `/admin/mlflow`, `/admin/delivery`, `/admin/monitoring`, `/admin/explainability`, `/admin/feedback`, `/admin/predictions`, `/admin/reproducibility`, `/admin/export/{audit|predictions}`, `/admin/governance-docs`, `/admin/lifecycle/stages`, `/admin/figures/{group}/{name}` (allow-listed folders only).
-No token → 401, wrong token → 401, no tokens configured → 503 (admin disabled). If a data source is missing, the endpoint returns 503 "unavailable" and the page shows a clear error state instead of breaking.
-
-### Existing endpoints the UI uses
-`GET /`, `/health`, `/model/active`, `POST /predict`, `/predict/file`, `/explain`, `GET /admin/whoami`, `/admin/models`, `/admin/audit`, `/admin/rollbacks`, `/admin/integrity`, `POST /admin/rollback`.
+**New read-only endpoints** (need an auditor or administrator code): `/admin/context`, `/admin/overview`, `/admin/data`, `/admin/development`, `/admin/mlflow`, `/admin/delivery`, `/admin/monitoring`, `/admin/explainability`, `/admin/feedback`, `/admin/predictions`, `/admin/reproducibility`, `/admin/export/{audit|predictions}`, `/admin/governance-docs`, `/admin/lifecycle/stages`, `/admin/figures/{group}/{name}`. Without a code they return 401, and with no codes configured they return 503. If a data source is missing they return 503 and the page shows a clear "unavailable" message.
 
 ## 5. Tests
 
@@ -113,22 +91,30 @@ No token → 401, wrong token → 401, no tokens configured → 503 (admin disab
 | Phase 1 (`tests/`) | 204 passed |
 | Phase 2 (`phase2/tests`) | 110 passed, 6 expected failures (xfail, unchanged) |
 | Phase 2 API (`phase2/app/backend/tests`) | 115 passed |
-| Phase 3 (`phase3/tests`, includes the 25 new tests) | 157 passed (132 before + 25 new) |
+| Phase 3 (`phase3/tests`, includes 25 new tests) | 157 passed |
 
-The run is recorded in `reports/latest_test_run.json` and appears in section 05. The NannyML tests run in `.venv-monitoring` and were not re-run (no monitoring code changed).
+The run is recorded in `reports/latest_test_run.json` and shown on page 05. The NannyML tests run in `.venv-monitoring` and were not re-run, because no monitoring code changed.
 
-New tests cover: every new endpoint needs a token (401) and allows auditors; no endpoint echoes a token; admin disabled without tokens (503); feedback and prediction views never return README text, even when consented text is stored; exports contain no README text and are recorded as `data_export` audit events; figure paths cannot escape their folders; credentials and secret query values are redacted from URIs; the lifecycle view does not claim approval, promotion or rollback for a registry without `@production`, and marks the demo registry as DEMO; auditors still cannot roll back; `/ui/` and the 61/56–66 prediction contract are unchanged.
+The new tests check that:
+- every new endpoint needs a code and allows auditors, and never echoes a code;
+- README text never appears in feedback, scores or downloads;
+- downloads are recorded;
+- figure paths cannot escape their folders;
+- secrets are hidden from addresses;
+- the journey never claims approval, putting into use or going back for a store without an approved version, and marks the demo as demo;
+- auditors still cannot go back;
+- the 61 and 56–66 contract is unchanged.
 
-Browser checks: all 11 Control Centre pages and 3 public pages rendered with no console errors at desktop width, and the screenshots include a 390 px phone layout; the analyzer was checked end to end (paste, score, SHAP strengths and areas, suggestions); rollback dry run + execution + verification ran in the browser on a copy of the demo registry; auditor rollback was refused with 403.
+Browser checks: all 14 Control Centre pages loaded with no errors. The side-by-side check gave *Same result*, and *Check the records are untouched* answered *Untouched*. In the demo, the full six-step restore worked: safety check, restore, proof, new version shown.
 
-## 6. What is not integrated (and why)
+## 6. What is not included (and why)
 
-- **Approving or promoting a model is not a web button.** By design (`GOVERNANCE.md`), approval and promotion stay a deliberate CLI step by a named person; the page shows the exact commands. Only rollback, which restores an already-approved version, is available in the UI.
-- **MLflow UI, Grafana, Prometheus and Streamlit** run only locally (ports 5000, 3000, 9090, 8501). The Control Centre shows their data and links, but does not embed them.
-- **No real production traffic** yet, so production monitoring has no completed run. All drift, alerts and retraining triggers shown are from the SIMULATED synthetic dataset.
-- **The real registry has only version 1, not approved for production** and with no `@production` alias. The pages say so; rollback can only be shown in the demo.
-- **On Render** (if this branch is ever deployed) the Phase 3 store and `phase3/outputs/` are not present (they are local, git-ignored files), so sections 06–10 would show "unavailable" states, and admin is disabled unless tokens are set there. This was not deployed.
-- The README Accuracy Checker experiment was left out, as requested.
+- **Approving or putting a new version into use is not a web button.** By design, a named person does it on the command line with a written reason. The versions page shows the commands under "More details". Only going back to an already-approved version is in the website.
+- **MLflow, Grafana, Prometheus and Streamlit screens** run only on this computer, so they are linked, not embedded.
+- **No real users yet**, so the real-user health checks have not run. All drift results are practice data and labelled as such.
+- **The real model store has only version 1, not approved.** The pages say so. Going back can only be shown in the demo.
+- **On Render** (if this branch is ever deployed), the Phase 3 records are not there (they are local files), so pages 06–10 would show "unavailable". This was not deployed.
+- The README Accuracy Checker experiment is left out, as requested.
 
-## 7. Design notes
-Warm ivory/beige background, deep burgundy primary, Tiffany blue used sparingly for live data and positive states, muted brown/charcoal text, thin beige borders, small corner radius. Headings in a Times New Roman–style serif, body in a clean sans, italics only for a few decorative phrases. No dark mode, gradients, glass effects or decorative animation. React 18 + htm from a CDN as before: no build step, no new dependencies.
+## 7. Design
+Warm ivory and beige, deep burgundy, Tiffany blue only for live and positive states, muted brown text, thin beige borders. Serif headings, a clean sans body, and italics only for a few decorative touches. There is no dark mode, gradients or glass effects. The layout is less crowded: one idea per block, short sentences, and technical tables hidden behind "More details". It still uses React 18 + htm from a CDN, with no build step and no new dependencies.

@@ -9,7 +9,7 @@ from the real API. Tokens are read from environment variables and never written 
 
 DEMO_* is optional: it must point at a rollback demo server (phase3/scripts/rollback_demo.command)
 whose @production is version 2; the script performs a dry run and a real rollback there.
-Output: docs/screenshots/frontend_redesign/*.jpg
+Output: docs/screenshots/frontend_redesign/*.jpg (old files are removed first)
 """
 import base64
 import json
@@ -29,7 +29,8 @@ EXAMPLES = ROOT / "phase2" / "app" / "backend" / "examples"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT = 9334
 SECTIONS = ["overview", "data", "development", "tracking", "delivery", "monitoring",
-            "explainability", "feedback", "audit", "governance", "lifecycle"]
+            "explainability", "feedback", "audit", "governance", "governance/history",
+            "governance/versions", "governance/records", "governance/journey"]
 
 
 class Page:
@@ -129,6 +130,8 @@ def main():
                 break
             except Exception:
                 time.sleep(0.25)
+        for old in OUT.glob("*.jpg"):
+            old.unlink()
         p = Page(ws)
         p.call("Page.enable")
         p.viewport(1440)
@@ -156,41 +159,48 @@ def main():
         p.sign_in(base, token)
         for i, sid in enumerate(SECTIONS, start=1):
             p.section(base, sid)
-            p.shot(f"{4 + i:02d}_cc_{sid}")
+            if sid == "governance/records":       # open the proof of a "partly" question
+                p.js("document.querySelectorAll('.question button.link')[3].click()")
+            if sid == "governance/history":
+                p.js("document.querySelector('button.event-row').click()")
+            time.sleep(0.5)
+            p.shot(f"{4 + i:02d}_cc_{sid.replace('/', '_')}")
 
         # ---------------------------------------------------------------- mobile
         p.viewport(390, 844, mobile=True)
         p.go(base + "/ui/#/analyze", "!!document.querySelector('#readme')")
-        p.shot("16_mobile_analyzer", full=False)
+        p.shot("19_mobile_analyzer", full=False)
         p.sign_in(base, token, "overview")
-        p.shot("17_mobile_control_centre", full=False)
+        p.shot("20_mobile_control_centre", full=False)
         p.viewport(1440)
 
         # ---------------------------------------------------------------- rollback demo
         demo = os.environ.get("DEMO_URL")
         if demo:
-            p.sign_in(demo, os.environ["DEMO_AUDITOR_TOKEN"], "governance")
-            p.shot("18_demo_governance_auditor", full=False)
-            p.sign_in(demo, os.environ["DEMO_ADMIN_TOKEN"], "governance")
+            p.sign_in(demo, os.environ["DEMO_AUDITOR_TOKEN"], "governance/versions")
+            p.shot("21_demo_versions_auditor", full=False)
+            p.sign_in(demo, os.environ["DEMO_ADMIN_TOKEN"], "governance/versions")
             p.js("document.querySelector('#rb-reason').scrollIntoView({block: 'center'})")
             p.js("""(() => { const t = document.querySelector('#rb-reason');
               const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
               set.call(t, 'DEMO: version 2 gives unexpected scores; restore version 1');
               t.dispatchEvent(new Event('input', {bubbles: true})); })()""")
-            p.js("[...document.querySelectorAll('button')].find(b => /Dry run/.test(b.textContent)).click()")
-            p.wait_for("/Dry run passed/.test(document.body.innerText)", timeout=60)
+            p.js("[...document.querySelectorAll('button')].find(b => /Check it is safe/.test(b.textContent)).click()")
+            p.wait_for("/Safe to restore/.test(document.body.innerText)", timeout=60)
             time.sleep(1)
-            p.shot("19_demo_rollback_dry_run", full=False)
+            p.shot("22_demo_safety_check", full=False)
             p.js("window.confirm = () => true; [...document.querySelectorAll('button')]"
-                 ".find(b => b.textContent.trim() === 'Roll back').click()")
-            p.wait_for("/Rolled back from version/.test(document.body.innerText)", timeout=90)
+                 ".find(b => /^Restore version/.test(b.textContent.trim())).click()")
+            p.wait_for("/Yes, it worked/.test(document.body.innerText)", timeout=90)
             time.sleep(1.5)
             p.js("document.querySelector('#rb-reason').scrollIntoView({block: 'center'})")
-            p.shot("20_demo_rollback_done", full=False)
+            p.shot("23_demo_restored", full=False)
             p.js("window.scrollTo(0, 0)")
-            p.shot("21_demo_governance_after_rollback")
-            p.section(demo, "lifecycle")
-            p.shot("22_demo_lifecycle")
+            p.shot("24_demo_versions_after")
+            p.section(demo, "governance/journey")
+            p.js("[...document.querySelectorAll('.j-step button.link')].slice(5).forEach(b => b.click())")
+            time.sleep(0.8)
+            p.shot("25_demo_journey")
     finally:
         chrome.terminate()
         shutil.rmtree(profile, ignore_errors=True)

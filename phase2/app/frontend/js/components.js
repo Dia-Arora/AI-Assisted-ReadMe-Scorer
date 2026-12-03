@@ -6,12 +6,12 @@
 
   // Where a number comes from. Every panel in the Control Centre carries one.
   const SOURCES = {
-    live: ["live", "Live data", "Read now from the running API, its database or the MLflow registry"],
-    project_record: ["record", "Project record", "Read now from files in the repository (reports, DVC files, experiment outputs)"],
-    documentation: ["doc", "Documentation", "Static explanation written for this page"],
-    simulated: ["sim", "Simulated", "Synthetic READMEs with simulated labels. Not production evidence"],
-    demo: ["demo", "Demo registry", "A copy of the registry made to demonstrate rollback"],
-    estimated: ["est", "Estimated", "NannyML estimate without labels"],
+    live: ["live", "Live", "Read just now from the running app, its records or the model store"],
+    project_record: ["record", "Saved results", "Read from files the project produced (reports, results, data versions)"],
+    documentation: ["doc", "About", "A short explanation written for this page"],
+    simulated: ["sim", "Practice data", "Made-up READMEs used to test the checks. Not real users"],
+    demo: ["demo", "Demo copy", "A copy of the model store made only to show going back to an earlier version"],
+    estimated: ["est", "Estimate", "A guess made without knowing the right answers"],
   };
   RQA.Source = function Source({ kind }) {
     const s = SOURCES[kind] || SOURCES.documentation;
@@ -232,5 +232,59 @@
       not_approved: "warn", pending: "warn", partial: "warn", dry_run: "", insufficient_data: "warn", pending_review: "warn" };
     const label = { true: "yes", false: "no" }[String(s)] || fmt.words(String(s));
     return html`<${RQA.Pill} kind=${map[String(s)] || ""}>${label}<//>`;
+  };
+
+  // ------------------------------------------------------------------ plain-English helpers
+  // Technical details stay available, one click away.
+  RQA.More = function More({ label, children }) {
+    return html`<details class="more"><summary>${label || "More details"}</summary><div class="more-body">${children}</div></details>`;
+  };
+
+  // Simple status words used across the Control Centre.
+  const STATUS = {
+    done: ["good", "Done"], yes: ["good", "Yes"], working: ["good", "Working"], same: ["good", "Same result"],
+    progress: ["warn", "In progress"], partly: ["warn", "Partly"], waiting: ["warn", "Waiting"],
+    tested: ["test", "Tested"], practice: ["test", "Tested on practice data"],
+    demo: ["demo", "Demo available"], demo_done: ["demo", "Done in the demo"],
+    not_yet: ["none", "Not yet"], no: ["none", "No"],
+    problem: ["bad", "Problem found"], down: ["bad", "Not working"], different: ["bad", "Different"],
+  };
+  RQA.Status = function Status({ s, children, title }) {
+    const [k, label] = STATUS[s] || ["none", s];
+    return html`<span class=${"status " + k} title=${title || ""}>${children || label}</span>`;
+  };
+
+  RQA.EVENT_NAMES = {
+    deployment: "The app started using a model",
+    approval: "A model version was approved",
+    rejection: "A model version was rejected",
+    promotion: "A model version was put into use",
+    rollback: "Went back to an earlier version",
+    admin_access_denied: "Someone without permission was stopped",
+    data_export: "Records were downloaded",
+    feedback_added: "Someone sent feedback",
+    feedback_validated: "Feedback was checked by a person",
+    monitoring_run: "We checked the model's health",
+    retrain_trigger_evaluated: "We checked if the model needs teaching again",
+    retrain_trigger_simulated: "Practice check: does the model need teaching again?",
+    training_run: "A model was trained",
+    candidate_created: "A new version was prepared",
+    evaluation: "Two model versions were compared",
+  };
+  RQA.eventName = (t) => RQA.EVENT_NAMES[t] || fmt.title(t);
+  // Was it successful?
+  RQA.OUTCOME_WORDS = { success: ["good", "Yes"], dry_run: ["test", "Safety check only"], rejected: ["warn", "Refused"],
+    denied: ["bad", "Blocked"], failed: ["bad", "Failed"] };
+  RQA.Outcome = function Outcome({ o }) {
+    if (!o) return html`<span class="status none" title="Older records did not save this">Not recorded</span>`;
+    const [k, label] = RQA.OUTCOME_WORDS[o] || ["none", fmt.title(o)];
+    return html`<span class=${"status " + k}>${label}</span>`;
+  };
+  // "2026-12-03 15:38" in the viewer's local time.
+  RQA.when = function when(t) {
+    if (!t) return "–";
+    const d = new Date(String(t).replace(" ", "T").replace(/(\.\d{3})\d+/, "$1") + (/[Z+]/.test(String(t).slice(10)) ? "" : "Z"));
+    if (Number.isNaN(d.getTime())) return fmt.time(t);
+    return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   };
 })();
