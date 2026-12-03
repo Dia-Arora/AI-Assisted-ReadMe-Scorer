@@ -92,9 +92,11 @@ def test_redact_hides_credentials():
 
 # ====================================================================== API level
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
     monkeypatch.setenv("MODEL_SOURCE", "files")
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path / 'test_mlflow.db'}")
+    monkeypatch.setenv("PHASE3_DB_URL", f"sqlite:///{tmp_path / 'test_phase3.db'}")
     monkeypatch.setenv("PHASE3_ADMIN_TOKENS", f"Admin One={ADMIN}")
     monkeypatch.setenv("PHASE3_AUDITOR_TOKENS", f"Auditor One={AUDITOR}")
     import main

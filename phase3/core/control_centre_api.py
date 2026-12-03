@@ -35,6 +35,7 @@ import csv
 import io
 import json
 import logging
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Header, Query
@@ -268,10 +269,14 @@ def install_control_centre_routes(app, integration, check, model_active, identif
             return e
 
         def build():
-            try:
-                reg = mr.list_versions(mr.PRODUCTION_ALIAS)
-            except Exception:
+            uri = mr.tracking_uri()
+            if uri.startswith("sqlite:///") and not Path(uri.replace("sqlite:///", "")).exists():
                 reg = None
+            else:
+                try:
+                    reg = mr.list_versions(mr.PRODUCTION_ALIAS)
+                except Exception:
+                    reg = None
             return cc.lifecycle_stages(store(), reg, cc.environment(service.info))
         return guarded(build)
 

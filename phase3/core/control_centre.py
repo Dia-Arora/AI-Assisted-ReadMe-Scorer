@@ -368,9 +368,12 @@ def _file_reference_experiment():
 def mlflow_overview(max_runs=60):
     """Experiments, runs, registered models, versions and aliases from the registry."""
     from .model_registry import _client, tracking_uri
-    client = _client()
-    out = {"source": "live", "tracking_uri": redact(tracking_uri()).split("/")[-1],
+    uri = tracking_uri()
+    out = {"source": "live", "tracking_uri": redact(uri).split("/")[-1],
            "experiments": [], "excluded_experiments": [], "registered_models": []}
+    if uri.startswith("sqlite:///") and not Path(uri.replace("sqlite:///", "")).exists():
+        return out
+    client = _client()
     for e in client.search_experiments():
         if e.name in EXCLUDED_EXPERIMENTS:
             out["excluded_experiments"].append({"name": e.name,

@@ -26,6 +26,7 @@ anything the caller types. Tokens are never logged or stored. Refused rollback a
 import hmac
 import logging
 import os
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Header, Query
@@ -72,6 +73,11 @@ def admin_enabled():
                 or _parse_tokens(os.environ.get("PHASE3_AUDITOR_TOKENS")))
 
 
+def _sqlite_missing(uri):
+    return bool(uri and uri.startswith("sqlite:///")
+                and not Path(uri.replace("sqlite:///", "")).exists())
+
+
 def _err(status, code, message, **extra):
     return JSONResponse(status_code=status, content={"error": {"code": code,
                                                                "message": message, **extra}})
@@ -110,6 +116,8 @@ def install_admin_routes(app, integration):
                "production_alias": None}
         try:
             uri = mr.tracking_uri()
+            if _sqlite_missing(uri):
+                raise FileNotFoundError(f"MLflow registry not found at {uri}")
             prod = mr.active_version(mr.PRODUCTION_ALIAS, uri=uri)
             out["production_alias"] = prod
             if service.info.get("source") == "registry":
@@ -143,6 +151,9 @@ def install_admin_routes(app, integration):
         if (e := check(x_admin_token)) is not None:
             return e
         try:
+            uri = mr.tracking_uri()
+            if _sqlite_missing(uri):
+                raise FileNotFoundError(f"MLflow registry not found at {uri}")
             return mr.list_versions(mr.PRODUCTION_ALIAS)
         except Exception as ex:
             return _err(503, "registry_unavailable", f"{type(ex).__name__}: {ex}"[:200])
